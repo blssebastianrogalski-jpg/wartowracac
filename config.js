@@ -1,7 +1,7 @@
 // Ustawienia połączenia z bazą WartoWracać (osobny projekt Supabase, nie studia).
 window.APP_CONFIG = {
   SUPABASE_URL: 'https://vfgnivxzgsxkiqawuama.supabase.co',
-  SUPABASE_ANON_KEY: 'sb_publishable_3WKZponV_X6G-G20m-IKnQ_EzpU7BYV',
+  SUPABASE_ANON_KEY: 'sb_publishable_ySXiG85Q6fH-3ube_7pWxQ_yn15x-xm',
   APP_NAME: 'WartoWracać',
   // adres, pod którym działa karta, np. 'https://wartowracac.pl/karta/'; puste = bieżący adres
   BASE_URL: '',
