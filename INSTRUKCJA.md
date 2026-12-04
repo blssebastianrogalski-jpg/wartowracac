@@ -14,7 +14,7 @@ Osobna aplikacja dla wielu lokali. Nie ma nic wspólnego z bazą studia „Twoje
 1. Nowy projekt Supabase (region Europa), SQL Editor → wklej `supabase/schema.sql` → Run, potem tak samo `supabase/polecenia.sql` i `supabase/sugestie.sql`.
 2. Adres i klucz projektu wpisać do `config.js`.
 3. Wgrać pliki do repozytorium `wartowracac` i włączyć GitHub Pages.
-4. Podpiąć domenę wartowracac.pl.
+4. Podpiąć domenę wartowracac.pl (plik `CNAME`; u rejestratora rekordy A i AAAA dla samej domeny na adresy GitHub Pages, `www` jako CNAME na `blssebastianrogalski-jpg.github.io`; rekordów MX od poczty nie ruszać). W Supabase: Authentication → URL Configuration → Site URL `https://wartowracac.pl`.
 5. Założyć swoje konto w panelu i nadać sobie administratora (polecenie na końcu `schema.sql`).
 
 ## Sugestie funkcji
@@ -31,7 +31,7 @@ Stan 4.12.2026: odłożone do czasu, aż będą lokale na kartach. Kod zostaje, 
 2. Sekrety w Supabase (Project Settings → Edge Functions → Secrets):
    - `STRIPE_SECRET_KEY`: klucz tajny Stripe (`sk_test_…`, potem `sk_live_…`),
    - `STRIPE_WEBHOOK_SECRET`: z kroku 4,
-   - `APP_URLS`: `https://app.wartowracac.pl/` (adresy aplikacji po przecinku),
+   - `APP_URLS`: `https://wartowracac.pl/` (adresy aplikacji po przecinku),
    - `APP_FEE_PERCENT`: opcjonalnie prowizja platformy w procentach (domyślnie 0).
 3. Wdrożenie funkcji (Supabase CLI, w katalogu repozytorium):
    `supabase functions deploy stripe-connect --no-verify-jwt`
