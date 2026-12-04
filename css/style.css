@@ -96,7 +96,7 @@ p { margin: 0; }
 label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: .9rem; }
 label.check { flex-direction: row; align-items: flex-start; gap: 10px; font-weight: 500; }
 label.check input { width: 20px; height: 20px; margin-top: 1px; flex: none; }
-input[type=text], input[type=tel], input[type=email], input[type=password], input[type=number], input[type=url], input[type=search], select, textarea {
+input[type=text], input[type=tel], input[type=email], input[type=password], input[type=number], input[type=url], input[type=search], input[type=date], select, textarea {
   width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); min-height: 48px;
 }
 input[type=color] { width: 56px; height: 44px; padding: 2px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
@@ -157,8 +157,30 @@ input[type=color] { width: 56px; height: 44px; padding: 2px; border: 1px solid v
 .foot { text-align: center; color: var(--muted); font-size: .75rem; padding: 8px 0; }
 .foot a { color: var(--muted); }
 
+/* Voucher podarunkowy */
+.gift { background: var(--brand); color: var(--on-brand); border-radius: 22px; padding: 22px 20px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 12px; position: relative; overflow: hidden; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.gift::after { content: ''; position: absolute; right: -40px; top: -40px; width: 140px; height: 140px; border-radius: 50%; background: var(--accent); opacity: .18; pointer-events: none; }
+.gift__what { font-size: 2rem; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; color: var(--accent); overflow-wrap: anywhere; }
+.gift__sub, .gift__for { font-size: .95rem; }
+.gift__msg { font-style: italic; opacity: .9; overflow-wrap: anywhere; }
+.gift__code { background: #fff; color: #111; border-radius: var(--radius); padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.gift__code .qr { padding: 0; }
+.gift__code .qr svg { width: min(180px, 55vw); }
+.gift__foot { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: .85rem; font-weight: 700; opacity: .9; }
+.gift.is-off .gift__what { text-decoration: line-through; opacity: .6; }
+.offers { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.offer { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; text-align: left; padding: 14px; border-radius: var(--radius); border: 2px solid var(--line); background: var(--surface); }
+.offer b { font-size: 1.15rem; }
+.offer span { color: var(--muted); font-size: .8rem; }
+.offer[aria-checked=true] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.seg { display: flex; gap: 6px; flex-wrap: wrap; }
+.seg button { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-weight: 700; font-size: .85rem; }
+.seg button[aria-pressed=true] { background: var(--text); color: #fff; border-color: var(--text); }
+textarea { min-height: 70px; resize: vertical; }
+
 @media print {
   body * { visibility: hidden; }
-  .poster, .poster * { visibility: visible; }
+  .poster, .poster *, .printable, .printable * { visibility: visible; }
   .poster { position: absolute; inset: 0; border: none; justify-content: center; }
+  .gift { position: absolute; left: 0; top: 0; width: min(120mm, 100%); box-shadow: none; }
 }

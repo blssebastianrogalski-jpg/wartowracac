@@ -16,3 +16,31 @@ Osobna aplikacja dla wielu lokali. Nie ma nic wspólnego z bazą studia „Twoje
 3. Wgrać pliki do repozytorium `wartowracac` i włączyć GitHub Pages.
 4. Podpiąć domenę wartowracac.pl.
 5. Założyć swoje konto w panelu i nadać sobie administratora (polecenie na końcu `schema.sql`).
+
+## Vouchery
+- Etap 1 (działa po uruchomieniu `schema.sql`): lokal wydaje vouchery w panelu (zakładka Vouchery), sprzedaje je u siebie, a obsługa realizuje je skanem kodu.
+- Etap 2, sprzedaż online przez Stripe Connect. Sprzedawcą jest lokal: pieniądze idą prosto na jego konto Stripe, my nie pośredniczymy w płatnościach.
+
+### Uruchomienie sprzedaży online
+1. Konto Stripe platformy (moje) z włączonym Connect: dashboard.stripe.com → Connect → rozpocznij jako platforma. Najpierw tryb testowy.
+2. Sekrety w Supabase (Project Settings → Edge Functions → Secrets):
+   - `STRIPE_SECRET_KEY`: klucz tajny Stripe (`sk_test_…`, potem `sk_live_…`),
+   - `STRIPE_WEBHOOK_SECRET`: z kroku 4,
+   - `APP_URLS`: `https://app.wartowracac.pl/` (adresy aplikacji po przecinku),
+   - `APP_FEE_PERCENT`: opcjonalnie prowizja platformy w procentach (domyślnie 0).
+3. Wdrożenie funkcji (Supabase CLI, w katalogu repozytorium):
+   `supabase functions deploy stripe-connect --no-verify-jwt`
+   `supabase functions deploy voucher-checkout --no-verify-jwt`
+   `supabase functions deploy stripe-webhook --no-verify-jwt`
+   (`--no-verify-jwt`, bo aplikacja używa nowego klucza publicznego; stripe-connect sprawdza właściciela lokalu sam, przez bazę).
+4. Webhook w Stripe: Developers → Webhooks → dodaj punkt końcowy typu **Connected accounts** pod adresem
+   `https://uuysxakqaagecfrznbxn.supabase.co/functions/v1/stripe-webhook` ze zdarzeniami:
+   `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`,
+   `checkout.session.expired`, `charge.refunded`, `account.updated`. Sekret podpisu (`whsec_…`) wpisać jako `STRIPE_WEBHOOK_SECRET`.
+5. W `config.js` ustawić `VOUCHERS_ONLINE: true`. Wtedy właściciel lokalu widzi w zakładce Vouchery przycisk „Sprzedaż online”.
+6. Lokal: Vouchery → Sprzedaż online → Połącz konto Stripe (formularz Stripe), potem oferta, warunki sprzedaży i włączenie sklepu.
+   Metody płatności (BLIK, karta, Przelewy24) lokal włącza w swoim panelu Stripe.
+
+Uwaga: kupujący dostaje link do vouchera na stronie po płatności (i może go zapisać). Wysyłki vouchera e-mailem na razie nie ma; lokal znajdzie voucher w panelu po e-mailu kupującego i wyśle link ponownie.
+
+Kolejność skryptów SQL: najpierw `schema.sql`, a po nim zawsze `polecenia.sql` (gdy jest w repozytorium), bo `schema.sql` na końcu odbiera uprawnienia do funkcji, które `polecenia.sql` nadaje ponownie.
