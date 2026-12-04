@@ -172,6 +172,7 @@
     if (view === 'team') return showTeam();
     if (view === 'poster') return showPoster();
     if (view === 'newClient') return showNewClient();
+    if (view === 'referrals') return showReferrals();
     if (view === 'vouchers') return showVouchers();
     if (view === 'voucher') return showVoucher(arg);
     if (view === 'newVoucher') return showNewVoucher();
@@ -285,6 +286,7 @@
       '<div class="lcard"><div class="lcard__top"><div class="lcard__logo">' + esc(initials(c.name)) + '</div><div class="grow"><div class="lcard__name">' + esc(c.name) + (c.bday_today ? ' 🎂' : '') + '</div><div class="lcard__who">' +
       esc([c.phone, c.bday_day ? 'urodziny ' + fmtBday(c.bday_day, c.bday_month) : '', c.cards_completed ? 'pełnych kart: ' + c.cards_completed : ''].filter(Boolean).join(' · ')) + '</div></div></div>' +
       stampGrid(b, c.stamps, prevStamps) + '<div class="lcard__msg">' + esc(p.head) + '</div></div>' +
+      '<div id="refCard"></div>' +
       (share ? '<div class="box box--accent"><b>Wyślij klientowi link do karty</b><p class="small">Po kliknięciu karta otworzy się w jego telefonie.</p><div class="row"><a class="btn btn--primary" href="sms:' + esc((c.phone || '').replace(/\s/g, '')) + '?&body=' + encodeURIComponent(smsBody) + '">Wyślij SMS</a><button class="btn" id="copy">Kopiuj link</button></div></div>' : '') +
       (bday ? '<div class="box box--accent"><b>🎂 Dziś urodziny!</b><p class="small">Prezent: ' + esc(b.bday_reward) + '</p><button class="btn btn--accent" id="bday">Wydaj prezent urodzinowy</button></div>' : '') +
       (ready.length ? '<div class="box box--accent"><b>Nagroda do wydania</b>' + ready.map((r) => '<button class="btn btn--accent btn--block" data-at="' + r.at + '">Wydaj: ' + esc(r.label) + '</button>').join('') +
@@ -320,6 +322,99 @@
       if (!confirm('Usunąć kartę ' + c.name + ' razem z historią? Tego nie da się cofnąć.')) return;
       try { await rpc('delete_card', { p_card: id }); toast('Karta usunięta'); go('clients'); } catch (e) { toast(e.message, true); }
     });
+    loadRefCard(c);
+  }
+
+  // ---------- program poleceń ----------
+
+  // Polecenia przy karcie klienta: prezent dla nowej osoby, kto polecił, ręczne przypisanie
+  async function loadRefCard(c) {
+    let r;
+    try { r = await rpc('ref_card', { p_card: c.id }); } catch (e) { return; } // baza bez programu poleceń
+    const box = $('#refCard');
+    if (!r || !box || S.view !== 'card') return;
+    const stampVisits = c.visits.filter((v) => v.kind === 'stamp').length;
+    let html = '';
+    if (r.referred_by_name && !r.done_at) {
+      html += '<div class="box box--accent"><b>Nowy klient z polecenia: ' + esc(r.referred_by_name) + '</b>' +
+        (r.gift_open && r.gift ? '<p>Prezent z polecenia: <b>' + esc(r.gift) + '</b></p>' : '') +
+        '<p class="small">' + (r.active ? 'Nagroda za polecenie przyzna się sama po pierwszej pieczątce.' : 'Program poleceń jest teraz wyłączony, więc pieczątka nie przyzna nagrody.') + '</p></div>';
+    }
+    const lines = [];
+    if (r.referred_by_name && r.done_at) lines.push('Z polecenia: ' + esc(r.referred_by_name) + (r.rewarded ? '' : ' (bez nagrody: limit poleceń albo program był wyłączony)'));
+    if (r.invited) lines.push('Polecone osoby: ' + r.invited + (r.invited_rewarded ? ' · już były: ' + r.invited_rewarded : ''));
+    if (r.bonus_pending) lines.push('Czeka +' + esc(stampsWord(r.bonus_pending)) + ' za polecenie: dopiszą się po wydaniu nagrody');
+    const canAttach = !r.referred_by_id && r.active && S.canStamp && !c.cards_completed && stampVisits <= 1;
+    if (lines.length || canAttach) {
+      html += '<div class="box">' + lines.map((l) => '<p class="small">' + l + '</p>').join('') +
+        (canAttach ? '<button class="btn btn--sm btn--ghost" id="refAttach">Przyszedł z polecenia? Wskaż, kto polecił</button>' +
+          '<div id="refPick" class="stack" hidden><input type="search" id="refQ" placeholder="Imię, telefon albo kod karty polecającego" autocomplete="off"><div id="refRes" class="list"></div></div>' : '') + '</div>';
+    }
+    box.innerHTML = html;
+    const btn = $('#refAttach');
+    if (!btn) return;
+    btn.addEventListener('click', () => { btn.hidden = true; $('#refPick').hidden = false; $('#refQ').focus(); });
+    let t;
+    $('#refQ').addEventListener('input', (e) => {
+      clearTimeout(t);
+      const q = e.target.value.trim();
+      t = setTimeout(async () => {
+        const res = $('#refRes');
+        if (q.length < 2) { res.innerHTML = ''; return; }
+        try {
+          const rows = (await rpc('list_cards', { p_business: S.biz.id, p_query: q })).filter((x) => x.id !== c.id).slice(0, 8);
+          res.innerHTML = rows.length ? rows.map((x) => '<button class="item" data-ref="' + x.id + '"><div class="item__av">' + esc(initials(x.name)) + '</div><div class="grow"><div class="item__name">' + esc(x.name) + '</div><div class="item__sub">' + esc(x.phone || x.code) + '</div></div></button>').join('') : '<p class="small muted">Nikogo nie znaleziono.</p>';
+          $$('[data-ref]', res).forEach((b) => b.addEventListener('click', async () => {
+            b.disabled = true;
+            try {
+              const out = await rpc('ref_attach', { p_card: c.id, p_ref: b.dataset.ref });
+              toast(out.done_at ? (out.rewarded ? 'Polecenie zapisane, nagroda przyznana' : 'Polecenie zapisane bez nagrody (limit poleceń)') : 'Polecenie zapisane');
+              showCard(c.id);
+            } catch (ex) { toast(ex.message, true); b.disabled = false; }
+          }));
+        } catch (ex) { res.innerHTML = '<p class="err">' + esc(ex.message) + '</p>'; }
+      }, 250);
+    });
+  }
+
+  // Ustawienia programu poleceń (tylko właściciel; plan Pro albo okres próbny)
+  async function loadRefSettings() {
+    let r;
+    try { r = await rpc('ref_settings', { p_business: S.biz.id }); } catch (e) { return; }
+    const box = $('#refSet');
+    if (!box || S.view !== 'settings') return;
+    const can = r.allowed || r.enabled; // wyłączyć można zawsze
+    const opt = (v) => [0, 1, 2, 3].map((n) => '<option value="' + n + '"' + (n === v ? ' selected' : '') + '>' + (n ? '+' + stampsWord(n) : 'nic') + '</option>').join('');
+    box.innerHTML = '<form class="box" id="refForm" novalidate><h2>Program poleceń <span class="tag tag--accent">Pro</span></h2>' +
+      '<p class="small muted">Klient wysyła znajomym link ze swojej karty. Nagroda przyznaje się sama po pierwszej pieczątce nowej osoby, czyli po prawdziwej wizycie. Jedna karta dostanie nagrodę za najwyżej ' + r.month_limit + ' poleceń w ciągu 30 dni.</p>' +
+      (r.allowed ? '' : '<p class="small"><b>Dostępne w planie Pro.</b> Napisz do nas, żeby zmienić plan' + (CFG.CONTACT_EMAIL ? ': <a href="mailto:' + esc(CFG.CONTACT_EMAIL) + '">' + esc(CFG.CONTACT_EMAIL) + '</a>' : '') + '.</p>') +
+      '<label class="check"><input type="checkbox" name="on"' + (r.enabled ? ' checked' : '') + (can ? '' : ' disabled') + '><span>Włącz program poleceń</span></label>' +
+      '<div class="grid2"><label>Polecający dostaje<select name="rw">' + opt(r.reward_stamps) + '</select></label><label>Nowa osoba dostaje<select name="fr">' + opt(r.friend_stamps) + '</select></label></div>' +
+      '<label>Prezent dla nowej osoby <span class="hint">Opcjonalnie, np. „−10% na pierwszą wizytę”. Widać go na karcie klienta i w panelu przy skanie.</span><input name="gift" type="text" maxlength="60" value="' + esc(r.gift || '') + '"></label>' +
+      '<p class="err" id="refErr" role="alert"></p><button class="btn btn--primary btn--block"' + (can ? '' : ' disabled') + '>Zapisz program poleceń</button></form>';
+    $('#refForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = e.target;
+      $('#refErr').textContent = '';
+      try {
+        await rpc('ref_update_settings', { p_business: S.biz.id, p_enabled: f.on.checked, p_reward: +f.rw.value, p_friend: +f.fr.value, p_gift: f.gift.value });
+        toast(f.on.checked ? 'Program poleceń włączony' : 'Zapisano');
+      } catch (ex) { $('#refErr').textContent = ex.message; }
+    });
+  }
+
+  async function showReferrals() {
+    main.innerHTML = '<button class="btn btn--sm btn--ghost" id="back">← Więcej</button><h1>Program poleceń</h1><div id="refs"><div class="spinner"></div></div>';
+    $('#back').addEventListener('click', () => go('more'));
+    try {
+      const d = await rpc('ref_list', { p_business: S.biz.id });
+      const box = $('#refs'); if (!box) return;
+      box.innerHTML = '<div class="stats"><div class="stat"><b>' + d.total + '</b><span>Kart z polecenia</span></div><div class="stat"><b>' + d.came + '</b><span>Już były na wizycie</span></div></div>' +
+        (d.rows.length ? '<div class="list">' + d.rows.map((x) => '<button class="item" data-id="' + x.id + '"><div class="item__av">' + esc(initials(x.name)) + '</div><div class="grow"><div class="item__name">' + esc(x.name) + '</div><div class="item__sub">poleca: ' + esc(x.referrer_name) + ' · ' + fmtShort(x.created_at) + ' · ' +
+          (x.ref_done_at ? (x.ref_rewarded ? 'wizyta była, nagroda przyznana' : 'wizyta była, bez nagrody') : 'czeka na pierwszą wizytę') + '</div></div></button>').join('') + '</div>'
+          : '<div class="box center muted">Nie ma jeszcze poleceń. Włącz program w Ustawieniach, a klienci zobaczą na karcie przycisk „Poleć znajomemu”.</div>');
+      $$('[data-id]', box).forEach((b) => b.addEventListener('click', () => go('card', b.dataset.id)));
+    } catch (e) { const box = $('#refs'); if (box) box.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
   }
 
   // ---------- vouchery ----------
@@ -608,8 +703,10 @@
       '<label>Instagram<input name="instagram_url" type="url" value="' + esc(b.instagram_url || '') + '" placeholder="https://instagram.com/…"></label>' +
       '<label>Facebook<input name="facebook_url" type="url" value="' + esc(b.facebook_url || '') + '" placeholder="https://facebook.com/…"></label>' +
       '<label>Strona www<input name="website_url" type="url" value="' + esc(b.website_url || '') + '" placeholder="https://"></label></div>' +
-      '<p class="err" id="err" role="alert"></p><button class="btn btn--accent btn--big btn--block">Zapisz</button></form>';
+      '<p class="err" id="err" role="alert"></p><button class="btn btn--accent btn--big btn--block">Zapisz</button></form>' +
+      '<div id="refSet"></div>';
     bindHeader();
+    loadRefSettings();
     const form = $('#set');
 
     const collect = () => {
@@ -668,6 +765,7 @@
       '<div class="stats" id="stats"><div class="spinner"></div></div>' +
       '<div class="list">' +
       '<button class="item" data-go2="poster"><div class="grow"><div class="item__name">Plakat z kodem QR</div><div class="item__sub">Do wydruku przy kasie i link do karty</div></div></button>' +
+      '<button class="item" data-go2="referrals"><div class="grow"><div class="item__name">Program poleceń</div><div class="item__sub">Kto kogo polecił i czy już był</div></div></button>' +
       '<button class="item" data-go2="team"><div class="grow"><div class="item__name">Zespół</div><div class="item__sub">Konta pracowników</div></div></button>' +
       '<button class="item" id="addBiz"><div class="grow"><div class="item__name">Dodaj kolejny lokal</div></div></button>' +
       (S.list.length > 1 ? '<button class="item" id="sw"><div class="grow"><div class="item__name">Zmień lokal</div></div></button>' : '') +

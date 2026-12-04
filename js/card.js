@@ -1,6 +1,6 @@
 // Karta klienta: dołączenie do programu lokalu, podgląd pieczątek i voucher podarunkowy (?v=).
 (function () {
-  const { rpc, fn, esc, fmtMoney, $, $$, applyTheme, logoHtml, ICON, stampGrid, progress, rewardsList, redeemedNow, qrSvg, fmtShort, visitText, bdaySelects, toast, giftHtml, voucherEventText, fmtDate, cardUrl } = window.WW;
+  const { rpc, fn, esc, fmtMoney, $, $$, applyTheme, logoHtml, ICON, stampGrid, progress, rewardsList, redeemedNow, qrSvg, fmtShort, visitText, bdaySelects, toast, giftHtml, voucherEventText, fmtDate, cardUrl, stampsWord, shareLink } = window.WW;
   const main = $('#main');
   const STORE = 'ww.cards';   // { slug: token }
   const LAST = 'ww.last';
@@ -18,6 +18,7 @@
   async function start() {
     const q = new URLSearchParams(location.search);
     const token = q.get('t'), slug = (q.get('l') || '').toLowerCase(), vtoken = q.get('v');
+    const ref = (q.get('p') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12); // kod polecającego z linku
     try {
       if (q.get('kup')) {
         const res = await rpc('get_voucher_shop', { p_slug: q.get('kup') });
@@ -40,13 +41,19 @@
       const target = slug || store.last();
       if (target && store.all()[target]) {
         const res = await rpc('get_my_card', { p_token: store.all()[target] });
-        if (res) return showCard(res);
+        if (res) {
+          if (ref && slug === target) {
+            history.replaceState(null, '', '?l=' + encodeURIComponent(slug));
+            if (res.card.code !== ref) setTimeout(() => toast('Masz już kartę w tym lokalu. Polecenie jest dla nowych klientów.'), 300);
+          }
+          return showCard(res);
+        }
         store.remove(target);
       }
       if (slug) {
         const b = await rpc('get_business', { p_slug: slug });
         if (!b) return message('Nie ma takiego lokalu', 'Sprawdź link albo zeskanuj kod QR w lokalu jeszcze raz.');
-        return showJoin(b);
+        return showJoin(b, ref);
       }
       return showList();
     } catch (e) {
@@ -73,8 +80,9 @@
       '<div class="grow"><div class="item__name">' + esc(r.business.name) + '</div><div class="item__sub">' + r.card.stamps + ' z ' + r.business.stamps_goal + ' pieczątek</div></div></a>').join('') || '<p class="item muted">Brak kart.</p>';
   }
 
-  // Formularz dołączenia do programu
-  function showJoin(b) {
+  // Formularz dołączenia do programu (z linku polecającego: zaproszenie i obowiązkowy telefon)
+  async function showJoin(b, ref) {
+    const inv = ref && b.active ? await rpc('ref_info', { p_slug: b.slug, p_code: ref }).catch(() => null) : null;
     applyTheme(b);
     document.title = 'Karta stałego klienta · ' + b.name;
     const rw = window.WW.rewardsOf(b);
@@ -83,9 +91,11 @@
       stampGrid(b, 0) +
       '<div class="lcard__msg">' + esc(rw.map((r) => r.at + '. pieczątka: ' + r.label).join(' · ')) +
       '<small>' + (b.stamp_mode === 'amount' ? '1 pieczątka za każde ' + window.WW.fmtMoney(b.amount_per_stamp) + ' zakupów' : '1 pieczątka za każdą wizytę') + (b.bday_reward ? ' · w urodziny: ' + esc(b.bday_reward) : '') + '</small></div></div>' +
+      (inv ? inviteBox(inv) : '') +
       (b.active ? '<form class="box" id="join" novalidate><h2>Załóż kartę</h2>' +
         '<label>Imię<input name="name" type="text" autocomplete="given-name" required maxlength="80"></label>' +
-        '<label>Telefon <span class="hint">Opcjonalnie. Pomoże odzyskać kartę, jeśli zmienisz telefon.</span><input name="phone" type="tel" autocomplete="tel" maxlength="30"></label>' +
+        (inv ? '<label>Telefon <span class="hint">Potrzebny do polecenia. Polecenie jest dla nowych klientów tego lokalu.</span><input name="phone" type="tel" autocomplete="tel" maxlength="30" required></label>'
+             : '<label>Telefon <span class="hint">Opcjonalnie. Pomoże odzyskać kartę, jeśli zmienisz telefon.</span><input name="phone" type="tel" autocomplete="tel" maxlength="30"></label>') +
         (b.bday_reward ? '<label>Urodziny <span class="hint">Opcjonalnie. W dniu urodzin czeka prezent.</span></label>' + bdaySelects() : '') +
         '<label class="check"><input type="checkbox" name="ok" required><span>Akceptuję <a href="regulamin.html" target="_blank">regulamin</a> i <a href="prywatnosc.html" target="_blank">zasady prywatności</a>.</span></label>' +
         '<p class="err" id="err" role="alert"></p>' +
@@ -99,11 +109,14 @@
       const f = new FormData(form), err = $('#err');
       err.textContent = '';
       if (String(f.get('name') || '').trim().length < 2) return (err.textContent = 'Podaj imię.');
+      if (inv && String(f.get('phone') || '').replace(/\D/g, '').length < 9) return (err.textContent = 'Podaj numer telefonu, aby skorzystać z polecenia.');
       if (!f.get('ok')) return (err.textContent = 'Zaznacz zgodę na regulamin.');
       const btn = form.querySelector('button'); btn.disabled = true;
       try {
-        const res = await rpc('register_card', { p_slug: b.slug, p_name: f.get('name'), p_phone: f.get('phone') || '', p_day: +f.get('day') || null, p_month: +f.get('month') || null });
+        const args = { p_slug: b.slug, p_name: f.get('name'), p_phone: f.get('phone') || '', p_day: +f.get('day') || null, p_month: +f.get('month') || null };
+        const res = inv ? await rpc('register_card_ref', Object.assign(args, { p_ref: ref })) : await rpc('register_card', args);
         store.set(b.slug, res.card.token);
+        if (inv) history.replaceState(null, '', '?l=' + encodeURIComponent(b.slug));
         showCard(res, true);
       } catch (ex) { err.textContent = ex.message; btn.disabled = false; }
     });
@@ -136,6 +149,7 @@
       stampGrid(b, card.stamps, prev) +
       '<div class="lcard__msg">' + esc(p.head) + '<small>' + esc(p.sub) + '</small></div></div>' +
       '<div class="box"><h3 class="center">Pokaż ten kod przy kasie</h3><div class="qr">' + qrSvg(card.code) + '</div><div class="code">' + esc(card.code) + '</div></div>' +
+      '<div id="refBox"></div>' +
       '<div class="box"><h3>Nagrody</h3>' + rewardsList(b, card, redeemedNow(card)) + '</div>' +
       (links.length ? '<div class="links">' + links.map((l) => '<a class="link-tile" href="' + esc(l[1]) + '" target="_blank" rel="noopener">' + l[2] + esc(l[0]) + '</a>').join('') + '</div>' : '') +
       installBox() +
@@ -145,9 +159,60 @@
     const all = $('#all');
     if (all) all.addEventListener('click', (e) => { e.preventDefault(); try { localStorage.removeItem(LAST); } catch (x) {} history.pushState(null, '', './'); showList(); });
     bindInstall();
-    if (prev != null && card.stamps > prev) toast('Nowa pieczątka! 🎉');
+    if (prev != null && card.stamps > prev) toast(card.visits[0] && card.visits[0].kind === 'referral' ? 'Pieczątka za polecenie! Dziękujemy 🎉' : 'Nowa pieczątka! 🎉');
+    loadRef(res);
     clearInterval(poll);
     poll = setInterval(refresh, 15000);
+  }
+
+  // ---------- program poleceń ----------
+
+  const stampsAcc = (n) => stampsWord(n).replace(/ka$/, 'kę'); // „dostaniesz 1 pieczątkę”
+
+  // Co dostaje nowa osoba z polecenia, np. „+1 pieczątkę i −10% na pierwszą wizytę”
+  function friendGets(r) {
+    const parts = [];
+    if (r.friend_stamps) parts.push('+' + stampsAcc(r.friend_stamps));
+    if (r.gift) parts.push(r.gift);
+    return parts.join(' i ');
+  }
+
+  function inviteBox(inv) {
+    const gets = friendGets(inv);
+    return '<div class="box box--accent"><b>' + esc(inv.name) + ' poleca Ci to miejsce</b>' +
+      '<p class="small">' + (gets ? 'Załóż kartę poniżej. Po pierwszej wizycie dostaniesz <b>' + esc(gets) + '</b>.' : 'Załóż kartę poniżej i zbieraj pieczątki.') +
+      ' Polecenie jest dla nowych klientów tego lokalu.</p></div>';
+  }
+
+  async function loadRef(res) {
+    const box = $('#refBox');
+    if (!box) return;
+    const { card, business: b } = res;
+    let r;
+    try { r = await rpc('ref_my', { p_token: card.token || store.all()[b.slug] }); } catch (e) { return; } // baza bez programu poleceń
+    if (!r || !$('#refBox') || !current || current.card.id !== card.id) return;
+    let html = '';
+    if (r.gift_open && r.gift) {
+      html += '<div class="box box--accent"><b>Prezent z polecenia' + (r.referred_by_name ? ' od: ' + esc(r.referred_by_name) : '') + '</b><p class="small">Twój prezent: <b>' + esc(r.gift) + '</b>. Pokaż kod przy kasie podczas pierwszej wizyty.</p></div>';
+    }
+    if (r.bonus_pending > 0) {
+      html += '<div class="box"><b>Czeka na Ciebie +' + esc(stampsWord(r.bonus_pending)) + ' za polecenie</b><p class="small muted">Karta jest pełna. Pieczątki dopiszą się same, gdy odbierzesz nagrodę i zaczniesz nową kartę.</p></div>';
+    }
+    if (r.active && (r.reward_stamps || friendGets(r))) {
+      const gets = friendGets(r);
+      const you = r.reward_stamps ? 'dostajesz <b>+' + esc(stampsAcc(r.reward_stamps)) + '</b>' : '';
+      html += '<div class="box"><h3>Poleć znajomym</h3><p class="small">Wyślij swój link znajomej osobie. Gdy założy kartę i przyjdzie pierwszy raz, ' +
+        [you, gets ? (you ? 'a ona dostaje' : 'ona dostaje') + ' <b>' + esc(gets) + '</b>' : ''].filter(Boolean).join(', ') + '.</p>' +
+        (r.invited ? '<p class="small muted">Zaproszone osoby: ' + r.invited + (r.rewarded ? ' · już były: ' + r.rewarded : ' · czekamy na pierwszą wizytę') + '</p>' : '') +
+        '<button class="btn btn--accent btn--block" id="refShare">Poleć znajomemu</button></div>';
+    }
+    box.innerHTML = html;
+    const btn = $('#refShare');
+    if (btn) btn.addEventListener('click', () => {
+      const url = cardUrl(b.slug) + '&p=' + encodeURIComponent(card.code);
+      const gets = friendGets(r);
+      shareLink(url, 'Polecam ' + b.name + '! Załóż kartę stałego klienta z mojego linku' + (gets ? ', a po pierwszej wizycie dostaniesz ' + gets : '') + ':');
+    });
   }
 
   // Sklep z voucherami lokalu (płatność Stripe na konto lokalu)
