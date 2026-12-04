@@ -8,7 +8,7 @@ Osobna aplikacja dla wielu lokali. Nie ma nic wspólnego z bazą studia „Twoje
 - `admin.html` – mój panel: wszystkie lokale, pakiet, status, okres próbny.
 - `supabase/schema.sql` – baza danych (wkleja się raz w nowym projekcie Supabase).
 - `supabase/polecenia.sql` – program poleceń (plan Pro). Wklej PO `schema.sql`, a także po każdym ponownym uruchomieniu `schema.sql`, bo ono odbiera uprawnienia do funkcji.
-- `regulamin.html`, `prywatnosc.html` – na razie zaślepki, treść przed startem płatnym.
+- `regulamin.html`, `prywatnosc.html` – regulamin i polityka prywatności (wersja z 4.12.2026, obejmuje polecenia i vouchery w lokalu; sprzedaży online nie opisują, przed jej włączeniem trzeba je uzupełnić). Przed startem warto je dać do sprawdzenia prawnikowi.
 
 ## Uruchomienie (krok po kroku przeprowadzi Claude)
 1. Nowy projekt Supabase (region Europa), SQL Editor → wklej `supabase/schema.sql` → Run, potem tak samo `supabase/polecenia.sql`.
@@ -22,6 +22,8 @@ Osobna aplikacja dla wielu lokali. Nie ma nic wspólnego z bazą studia „Twoje
 - Etap 2, sprzedaż online przez Stripe Connect. Sprzedawcą jest lokal: pieniądze idą prosto na jego konto Stripe, my nie pośredniczymy w płatnościach.
 
 ### Uruchomienie sprzedaży online
+Stan 4.12.2026: odłożone do czasu, aż będą lokale na kartach. Kod zostaje, sklep jest ukryty (`VOUCHERS_ONLINE: false`). Przed włączeniem: dopisać sprzedaż online i Stripe do regulaminu i prywatności (wersja z tymi zapisami jest w historii PR 6), sprawdzić, czy Stripe przyjmuje działalność nierejestrowaną, dodać wysyłkę vouchera e-mailem.
+
 1. Konto Stripe platformy (moje) z włączonym Connect: dashboard.stripe.com → Connect → rozpocznij jako platforma. Najpierw tryb testowy.
 2. Sekrety w Supabase (Project Settings → Edge Functions → Secrets):
    - `STRIPE_SECRET_KEY`: klucz tajny Stripe (`sk_test_…`, potem `sk_live_…`),
@@ -34,11 +36,12 @@ Osobna aplikacja dla wielu lokali. Nie ma nic wspólnego z bazą studia „Twoje
    `supabase functions deploy stripe-webhook --no-verify-jwt`
    (`--no-verify-jwt`, bo aplikacja używa nowego klucza publicznego; stripe-connect sprawdza właściciela lokalu sam, przez bazę).
 4. Webhook w Stripe: Developers → Webhooks → dodaj punkt końcowy typu **Connected accounts** pod adresem
-   `https://uuysxakqaagecfrznbxn.supabase.co/functions/v1/stripe-webhook` ze zdarzeniami:
+   `https://vfgnivxzgsxkiqawuama.supabase.co/functions/v1/stripe-webhook` ze zdarzeniami:
    `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`,
    `checkout.session.expired`, `charge.refunded`, `account.updated`. Sekret podpisu (`whsec_…`) wpisać jako `STRIPE_WEBHOOK_SECRET`.
 5. W `config.js` ustawić `VOUCHERS_ONLINE: true`. Wtedy właściciel lokalu widzi w zakładce Vouchery przycisk „Sprzedaż online”.
-6. Lokal: Vouchery → Sprzedaż online → Połącz konto Stripe (formularz Stripe), potem oferta, warunki sprzedaży i włączenie sklepu.
+6. Lokal: Vouchery → Sprzedaż online → Połącz konto Stripe (formularz Stripe), potem oferta, warunki sprzedaży (przycisk „Wstaw wzór” podpowiada treść do uzupełnienia) i włączenie sklepu.
+   W panelu Stripe lokal powinien włączyć e-maile z potwierdzeniem udanej płatności (Settings → Customer emails), bo aplikacja sama jeszcze nie wysyła maili.
    Metody płatności (BLIK, karta, Przelewy24) lokal włącza w swoim panelu Stripe.
 
 Uwaga: kupujący dostaje link do vouchera na stronie po płatności (i może go zapisać). Wysyłki vouchera e-mailem na razie nie ma; lokal znajdzie voucher w panelu po e-mailu kupującego i wyśle link ponownie.

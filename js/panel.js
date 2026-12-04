@@ -568,6 +568,16 @@
 
   // ---------- sprzedaż voucherów online (Stripe) ----------
 
+  // Wzór warunków sprzedaży voucherów online (lokal uzupełnia i odpowiada za treść)
+  const TERMS_TPL = [
+    'Sprzedawca: {NAZWA}, [UZUPEŁNIJ: adres], [UZUPEŁNIJ: NIP, jeśli jest], e-mail: [UZUPEŁNIJ: e-mail], tel. [UZUPEŁNIJ: telefon].',
+    'Voucher można wykorzystać w naszym lokalu do daty ważności podanej na voucherze. Voucher na kwotę można wykorzystywać w częściach. Voucher nie jest rezerwacją: termin ustal z nami telefonicznie lub wiadomością.',
+    'Voucher działa na okaziciela: kto pokaże jego kod lub link, może go wykorzystać. Chroń link jak gotówkę.',
+    'Odstąpienie od umowy: jako konsument możesz odstąpić od umowy bez podania przyczyny w ciągu 14 dni od zakupu. Wystarczy wysłać oświadczenie na adres e-mail podany wyżej (możesz skorzystać ze wzoru formularza z załącznika nr 2 do ustawy o prawach konsumenta). Zwrócimy pieniądze w ciągu 14 dni od otrzymania oświadczenia, tą samą metodą płatności, a voucher zostanie anulowany. Jeśli voucher został już częściowo wykorzystany, zwracamy niewykorzystaną część.',
+    'Reklamacje: na adres e-mail podany wyżej. Odpowiadamy w ciągu 14 dni.',
+    'Płatność obsługuje Stripe. Dowód zakupu: [UZUPEŁNIJ: np. paragon lub faktura wysyłane e-mailem na prośbę].',
+  ].join('\n\n');
+
   async function showShop(refresh) {
     main.innerHTML = '<button class="btn btn--sm btn--ghost" id="back">← Vouchery</button><h1>Sprzedaż online</h1><div id="shop"><div class="spinner"></div></div>';
     $('#back').addEventListener('click', () => go('vouchers'));
@@ -588,7 +598,8 @@
           (st.connected ? '<button class="btn btn--sm" id="check">Sprawdź stan konta</button>' : '')) + '</div>' +
       '<form class="stack" id="shopForm"><div class="box"><h2>2. Oferta</h2><p class="small muted">Co klient może kupić. Cena to kwota do zapłaty; voucher kwotowy ma wartość równą cenie.</p><div class="stack" id="rows">' + offers.map(row).join('') + '</div>' +
       '<button type="button" class="btn btn--sm" id="addRow">+ Dodaj ofertę</button></div>' +
-      '<div class="box"><h2>3. Warunki sprzedaży</h2><p class="small muted">Pokażą się kupującemu przed płatnością. Opisz np. zwroty i odstąpienie od umowy (zakup przez internet), ważność i sposób realizacji. Treść warto sprawdzić z księgowym lub prawnikiem.</p><textarea name="terms" maxlength="2000" rows="6">' + esc(st.terms || '') + '</textarea></div>' +
+      '<div class="box"><h2>3. Warunki sprzedaży</h2><p class="small muted">Pokażą się kupującemu przed płatnością. Opisz np. zwroty i odstąpienie od umowy (zakup przez internet), ważność i sposób realizacji. Treść warto sprawdzić z księgowym lub prawnikiem.</p><textarea name="terms" maxlength="2000" rows="6">' + esc(st.terms || '') + '</textarea>' +
+        '<button type="button" class="btn btn--sm" id="termsTpl">Wstaw wzór</button><p class="small muted">Wzór to punkt wyjścia, nie porada prawna. Uzupełnij pola w nawiasach kwadratowych.</p></div>' +
       '<div class="box"><label class="check"><input type="checkbox" name="enabled"' + (st.enabled ? ' checked' : '') + (st.ready ? '' : ' disabled') + '><span><b>Sprzedaję vouchery online</b><br><span class="small muted">Na karcie klienta pojawi się przycisk „Kup voucher”.</span></span></label>' +
       (st.live ? '<p class="small">Link do sklepu: <a href="' + esc(shopUrl) + '" target="_blank">' + esc(shopUrl) + '</a></p><button type="button" class="btn btn--sm" id="copyShop">Kopiuj link do sklepu</button>' : '') + '</div>' +
       '<p class="err" id="err" role="alert"></p><button class="btn btn--accent btn--big btn--block">Zapisz</button></form>';
@@ -600,6 +611,11 @@
       catch (e) { toast(e.message, true); ob.disabled = false; }
     });
     const ck = $('#check'); if (ck) ck.addEventListener('click', () => showShop(true));
+    $('#termsTpl').addEventListener('click', () => {
+      const t = $('#shopForm').terms;
+      if (t.value.trim() && !confirm('Zastąpić obecne warunki wzorem?')) return;
+      t.value = TERMS_TPL.replace('{NAZWA}', () => S.biz.name || '[UZUPEŁNIJ: nazwa firmy]'); t.focus();
+    });
     const cs = $('#copyShop'); if (cs) cs.addEventListener('click', () => navigator.clipboard.writeText(shopUrl).then(() => toast('Link skopiowany')));
     const rows = $('#rows');
     const bindRows = () => $$('[data-row]', rows).forEach((r) => {
@@ -618,6 +634,8 @@
         const kind = r.querySelector('[name=kind]').value, value = +String(r.querySelector('[name=value]').value).replace(',', '.');
         return kind === 'service' ? { kind, value, title: r.querySelector('[name=title]').value.trim() } : { kind, value };
       }).filter((o) => o.value);
+      if (f.enabled.checked && /\[UZUPEŁNIJ/.test(f.terms.value)) { $('#err').textContent = 'Uzupełnij w warunkach sprzedaży pola oznaczone [UZUPEŁNIJ].'; return; }
+      if (f.enabled.checked && !f.terms.value.trim()) { $('#err').textContent = 'Wpisz warunki sprzedaży (możesz zacząć od wzoru).'; return; }
       try {
         await rpc('set_voucher_shop', { p_business: S.biz.id, p: { offers: list, enabled: f.enabled.checked, terms: f.terms.value } });
         const b = (await rpc('my_businesses')).find((x) => x.business.id === S.biz.id);
