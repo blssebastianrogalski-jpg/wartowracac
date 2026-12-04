@@ -1,7 +1,7 @@
-// Panel lokalu: logowanie, klienci, pieczątki, nagrody, ustawienia karty, zespół.
+// Panel lokalu: logowanie, klienci, pieczątki, nagrody, vouchery, ustawienia karty, zespół.
 (function () {
   const W = window.WW;
-  const { sb, rpc, esc, $, $$, applyTheme, logoHtml, stampGrid, progress, rewardsOf, redeemedNow, qrSvg, fmtShort, fmtBday, fmtMoney, visitText, bdaySelects, toast, stampsWord, initials, cardUrl, CFG } = W;
+  const { sb, rpc, esc, $, $$, applyTheme, logoHtml, stampGrid, progress, rewardsOf, redeemedNow, qrSvg, fmtShort, fmtBday, fmtMoney, visitText, bdaySelects, toast, stampsWord, initials, cardUrl, CFG, fmtDate, VSTATE, voucherWhat, voucherLeft, voucherEventText, giftHtml, voucherUrl } = W;
   const main = $('#main'), nav = $('#nav');
   const BIZ_KEY = 'ww.panel.biz';
 
@@ -117,6 +117,8 @@
     try { localStorage.setItem(BIZ_KEY, S.biz.id); } catch (e) {}
     applyTheme(S.biz);
     nav.hidden = false;
+    const back = new URLSearchParams(location.search).get('stripe');
+    if (back && S.role === 'owner' && CFG.VOUCHERS_ONLINE) { history.replaceState(null, '', location.pathname); return go('shop', true); }
     go('clients');
   }
 
@@ -170,6 +172,10 @@
     if (view === 'team') return showTeam();
     if (view === 'poster') return showPoster();
     if (view === 'newClient') return showNewClient();
+    if (view === 'vouchers') return showVouchers();
+    if (view === 'voucher') return showVoucher(arg);
+    if (view === 'newVoucher') return showNewVoucher();
+    if (view === 'shop') return showShop(arg);
   }
   nav.addEventListener('click', (e) => { const b = e.target.closest('button[data-go]'); if (b) go(b.dataset.go); });
 
@@ -178,7 +184,7 @@
     return '<div class="head">' + logoHtml(S.biz, 'head__logo') + '<div class="grow"><div class="head__name">' + esc(S.biz.name) + '</div><div class="head__sub">' +
       (S.role === 'owner' ? 'Właściciel' : 'Pracownik') + ' · ' + (S.info.plan === 'pro' ? 'Pro' : 'Start') + '</div></div>' +
       (S.list.length > 1 ? '<button class="btn btn--sm" id="switch">Zmień lokal</button>' : '') + '</div>' +
-      (st === 'paused' ? '<div class="box box--accent"><b>Konto wstrzymane.</b><p class="small">Dodawanie pieczątek jest wyłączone. Sprawdź płatność za abonament.</p></div>' : '') +
+      (st === 'paused' ? '<div class="box box--accent"><b>Konto wstrzymane.</b><p class="small">Dodawanie pieczątek i wydawanie voucherów jest wyłączone. Sprawdź płatność za abonament. Wydane vouchery nadal możesz realizować.</p></div>' : '') +
       (st === 'trial' ? '<p class="small muted">' + (days > 0 ? 'Okres próbny: jeszcze ' + days + ' ' + W.plural(days, 'dzień', 'dni', 'dni') : 'Okres próbny się skończył') + '</p>' : '');
   }
   function bindHeader() { const s = $('#switch'); if (s) s.addEventListener('click', showSwitch); }
@@ -195,8 +201,8 @@
   let searchTimer;
   async function showClients() {
     main.innerHTML = header() +
-      '<button class="btn btn--accent btn--big btn--block" id="scanBtn">Skanuj kod klienta</button>' +
-      '<form class="row" id="codeForm"><input class="grow" name="code" type="text" placeholder="albo wpisz kod z karty, np. K7Q2MX" autocapitalize="characters" spellcheck="false" style="flex:1"><button class="btn">Szukaj</button></form>' +
+      '<button class="btn btn--accent btn--big btn--block" id="scanBtn">Skanuj kartę lub voucher</button>' +
+      '<form class="row" id="codeForm"><input class="grow" name="code" type="text" placeholder="albo wpisz kod karty lub vouchera" autocapitalize="characters" spellcheck="false" style="flex:1"><button class="btn">Szukaj</button></form>' +
       '<div class="row row--between"><h2>Klienci</h2><button class="btn btn--sm" id="newBtn">+ Nowy klient</button></div>' +
       '<input type="search" id="q" placeholder="Szukaj po imieniu lub telefonie" value="' + esc(S.query) + '">' +
       '<div id="list"><div class="spinner"></div></div>';
@@ -232,8 +238,10 @@
     if (!code) return;
     try {
       const c = await rpc('find_card', { p_business: S.biz.id, p_code: code });
-      if (!c) return toast('Nie ma takiej karty w Twoim lokalu.', true);
-      go('card', c.id);
+      if (c) return go('card', c.id);
+      const v = await rpc('find_voucher', { p_business: S.biz.id, p_code: code });
+      if (v) return go('voucher', v.id);
+      toast('Nie ma takiej karty ani vouchera w Twoim lokalu.', true);
     } catch (e) { toast(e.message, true); }
   }
 
@@ -314,6 +322,216 @@
     });
   }
 
+  // ---------- vouchery ----------
+
+  const PAID = [['gotowka', 'Gotówka'], ['karta', 'Karta'], ['przelew', 'Przelew / BLIK'], ['inne', 'Inne']];
+  const canIssue = () => S.canStamp && S.info.status !== 'paused' && (S.info.plan === 'pro' || S.info.status === 'trial');
+
+  async function showVouchers() {
+    S.vfilter = S.vfilter || 'active';
+    S.vquery = S.vquery || '';
+    main.innerHTML = header() +
+      '<div class="stats" id="vstats"><div class="spinner"></div></div>' +
+      (canIssue() ? '<button class="btn btn--accent btn--big btn--block" id="newV">+ Wydaj voucher</button>'
+        : S.info.plan !== 'pro' && S.info.status !== 'trial' ? '<div class="box box--accent"><b>Vouchery są w planie Pro</b><p class="small">Wydane wcześniej vouchery możesz nadal realizować. Żeby wydawać nowe, napisz do nas' + (CFG.CONTACT_EMAIL ? ': <a href="mailto:' + esc(CFG.CONTACT_EMAIL) + '">' + esc(CFG.CONTACT_EMAIL) + '</a>' : '') + '.</p></div>' : '') +
+      (S.role === 'owner' && CFG.VOUCHERS_ONLINE ? '<button class="btn btn--block" id="shopBtn">Sprzedaż online' + (S.biz.voucher_shop ? ' (włączona)' : '') + '</button>' : '') +
+      '<div class="seg" id="vf">' + [['active', 'Aktywne'], ['used', 'Wykorzystane'], ['expired', 'Po terminie'], ['all', 'Wszystkie']].map((x) => '<button type="button" data-f="' + x[0] + '" aria-pressed="' + (S.vfilter === x[0]) + '">' + x[1] + '</button>').join('') + '</div>' +
+      '<input type="search" id="vq" placeholder="Szukaj: dla kogo, kupujący, telefon, kod" value="' + esc(S.vquery) + '">' +
+      '<div id="vlist"><div class="spinner"></div></div>';
+    bindHeader();
+    const nv = $('#newV'); if (nv) nv.addEventListener('click', () => go('newVoucher'));
+    const sbn = $('#shopBtn'); if (sbn) sbn.addEventListener('click', () => go('shop'));
+    $$('[data-f]').forEach((b) => b.addEventListener('click', () => { S.vfilter = b.dataset.f; $$('[data-f]').forEach((x) => x.setAttribute('aria-pressed', x === b)); loadVouchers(); }));
+    $('#vq').addEventListener('input', (e) => { S.vquery = e.target.value; clearTimeout(searchTimer); searchTimer = setTimeout(loadVouchers, 250); });
+    loadVouchers();
+    try {
+      const s = await rpc('voucher_stats', { p_business: S.biz.id });
+      const st = $('#vstats'); if (!st) return;
+      st.innerHTML = [['Aktywnych voucherów', s.active], ['Do wykorzystania (kwotowe)', fmtMoney(s.open_balance)], ['Usług do wykonania', s.open_services], ['Sprzedaż (30 dni)', fmtMoney(s.sold_30)]].map((x) => '<div class="stat"><b>' + x[1] + '</b><span>' + x[0] + '</span></div>').join('');
+    } catch (e) { const st = $('#vstats'); if (st) st.innerHTML = ''; }
+  }
+
+  async function loadVouchers() {
+    const box = $('#vlist');
+    if (!box) return;
+    try {
+      const rows = await rpc('list_vouchers', { p_business: S.biz.id, p_query: S.vquery, p_filter: S.vfilter });
+      if (!rows.length) { box.innerHTML = '<div class="box center muted">' + (S.vquery ? 'Nic nie znaleziono.' : S.vfilter === 'active' ? 'Brak aktywnych voucherów.' : 'Brak voucherów.') + '</div>'; return; }
+      box.innerHTML = '<div class="list">' + rows.map((v) => '<button class="item" data-v="' + v.id + '"><div class="grow"><div class="item__name">' + esc(voucherWhat(v)) + (v.recipient ? ' · ' + esc(v.recipient) : '') + '</div><div class="item__sub">' +
+        esc(voucherLeft(v)) + ' · do ' + esc(fmtDate(v.valid_until)) + ' · ' + esc(v.code) + '</div></div>' + (v.state !== 'active' ? '<span class="tag">' + esc(VSTATE[v.state]) + '</span>' : v.source === 'online' ? '<span class="tag">online</span>' : '') + '</button>').join('') + '</div>';
+      $$('[data-v]', box).forEach((b) => b.addEventListener('click', () => go('voucher', b.dataset.v)));
+    } catch (e) { box.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
+  }
+
+  function addMonths(months) {
+    const d = new Date(); d.setMonth(d.getMonth() + months);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function showNewVoucher() {
+    const until = addMonths(S.biz.voucher_months || 12);
+    main.innerHTML = '<button class="btn btn--sm btn--ghost" id="back">← Vouchery</button><form class="box" id="nv" novalidate><h1>Nowy voucher</h1>' +
+      '<p class="small muted">Klient płaci u Ciebie jak zwykle (gotówka, terminal, przelew). Tu wydajesz voucher z kodem.</p>' +
+      '<div class="seg" id="kind"><button type="button" data-k="amount" aria-pressed="true">Na kwotę</button><button type="button" data-k="service" aria-pressed="false">Na usługę</button></div>' +
+      '<label id="valRow">Kwota vouchera (zł) <span class="hint">Klient może wykorzystać ją w częściach.</span><input name="amount" type="number" inputmode="decimal" min="1" step="0.01"></label>' +
+      '<label id="titleRow" hidden>Usługa <span class="hint">Np. „Strzyżenie z modelowaniem”. Voucher wykorzystuje się jednorazowo.</span><input name="title" type="text" maxlength="80"></label>' +
+      '<label id="svcValRow" hidden>Wartość usługi (zł) <span class="hint">Opcjonalnie, pokaże się na voucherze.</span><input name="svalue" type="number" inputmode="decimal" min="1" step="0.01"></label>' +
+      '<label>Dla kogo <span class="hint">Opcjonalnie.</span><input name="recipient" type="text" maxlength="80"></label>' +
+      '<label>Dedykacja <span class="hint">Opcjonalnie, do 200 znaków.</span><textarea name="message" maxlength="200"></textarea></label>' +
+      '<label>Ważny do<input name="valid_until" type="date" value="' + until + '"></label>' +
+      '<details><summary class="small"><b>Sprzedaż (widzi tylko lokal)</b></summary><div class="stack" style="margin-top:10px">' +
+      '<label>Kto kupił<input name="buyer" type="text" maxlength="80"></label>' +
+      '<label>Telefon kupującego<input name="buyer_phone" type="tel" maxlength="30"></label>' +
+      '<div class="grid2"><label>Zapłacono (zł)<input name="price" type="number" inputmode="decimal" min="0" step="0.01"></label>' +
+      '<label>Forma płatności<select name="paid_with"><option value="">wybierz</option>' + PAID.map((x) => '<option value="' + x[0] + '">' + x[1] + '</option>').join('') + '</select></label></div>' +
+      '<p class="hint">Paragon lub fakturę wystawiasz jak przy zwykłej sprzedaży. O tym, kiedy nabić paragon za voucher, zdecyduje Twój księgowy.</p></div></details>' +
+      '<p class="err" id="err" role="alert"></p><button class="btn btn--accent btn--big btn--block" type="submit">Wydaj voucher</button></form>';
+    $('#back').addEventListener('click', () => go('vouchers'));
+    const form = $('#nv');
+    let kind = 'amount';
+    $$('[data-k]').forEach((b) => b.addEventListener('click', () => {
+      kind = b.dataset.k;
+      $$('[data-k]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+      $('#valRow').hidden = kind !== 'amount'; $('#titleRow').hidden = kind !== 'service'; $('#svcValRow').hidden = kind !== 'service';
+    }));
+    const num = (x) => String(x || '').replace(',', '.').trim();
+    form.amount.addEventListener('input', () => { if (!form.price.dataset.touched) form.price.value = form.amount.value; });
+    form.price.addEventListener('input', () => { form.price.dataset.touched = '1'; });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = new FormData(form), err = $('#err'); err.textContent = '';
+      const p = { kind, title: kind === 'service' ? f.get('title') : '', value: num(kind === 'amount' ? f.get('amount') : f.get('svalue')),
+        recipient: f.get('recipient'), message: f.get('message'), valid_until: f.get('valid_until'), buyer: f.get('buyer'), buyer_phone: f.get('buyer_phone'),
+        price: num(f.get('price')), paid_with: f.get('paid_with') };
+      if (kind === 'amount' && !(parseFloat(p.value) > 0)) return (err.textContent = 'Podaj kwotę vouchera.');
+      if (kind === 'service' && String(p.title).trim().length < 2) return (err.textContent = 'Opisz usługę.');
+      const btn = form.querySelector('button[type=submit]'); btn.disabled = true;
+      try {
+        const v = await rpc('create_voucher', { p_business: S.biz.id, p });
+        S.newVoucher = { id: v.id, token: v.token };
+        toast('Voucher wydany');
+        go('voucher', v.id);
+      } catch (ex) { err.textContent = ex.message; btn.disabled = false; }
+    });
+  }
+
+  async function showVoucher(id) {
+    main.innerHTML = '<div class="spinner"></div>';
+    let v;
+    try { v = await rpc('get_voucher', { p_voucher: id }); } catch (e) { return fatal(e); }
+    if (!v) return go('vouchers');
+    const b = S.biz, active = v.state === 'active';
+    const fresh = S.newVoucher && S.newVoucher.id === v.id ? S.newVoucher.token : null;
+    const lastRedeem = S.canStamp && v.events[0] && v.events[0].kind === 'redeem' && Date.now() - new Date(v.events[0].created_at) < 86400000;
+    const owner = S.role === 'owner';
+    main.innerHTML =
+      '<button class="btn btn--sm btn--ghost" id="back">← Vouchery</button>' +
+      giftHtml(b, v) +
+      (fresh ? '<div class="box box--accent"><b>Voucher gotowy</b><p class="small">Wyślij link (otworzy voucher w telefonie) albo wydrukuj go jako prezent.</p><div class="row">' +
+        (v.buyer_phone ? '<a class="btn btn--primary" href="sms:' + esc(v.buyer_phone.replace(/\s/g, '')) + '?&body=' + encodeURIComponent('Voucher do ' + b.name + ': ' + voucherUrl(fresh)) + '">Wyślij SMS</a>' : '') +
+        '<button class="btn" id="copy">Kopiuj link</button><button class="btn" id="print">Drukuj</button></div></div>' : '') +
+      (active && S.canStamp ? (v.kind === 'amount'
+        ? '<form class="box" id="use"><h2>Wykorzystaj</h2><label>Kwota do odliczenia (zł) <span class="hint">Na voucherze: ' + fmtMoney(v.balance) + '</span><input name="a" type="number" inputmode="decimal" min="0.01" step="0.01" max="' + v.balance + '" placeholder="np. ' + Math.min(100, Number(v.balance)) + '"></label>' +
+          '<label>Za co <span class="hint">Opcjonalnie.</span><input name="note" type="text" maxlength="120"></label><button class="btn btn--accent btn--big btn--block">Odlicz z vouchera</button></form>'
+        : '<div class="box"><h2>Wykorzystaj</h2><p class="small">Voucher na usługę: ' + esc(v.title) + '. Wykorzystuje się go w całości.</p><button class="btn btn--accent btn--big btn--block" id="useAll">Zrealizuj voucher</button></div>') : '') +
+      (!active ? '<div class="box"><p><b>' + esc(VSTATE[v.state]) + '.</b> ' + (v.state === 'expired' ? 'Termin minął ' + esc(fmtDate(v.valid_until)) + '.' + (owner ? ' Możesz przedłużyć ważność poniżej.' : ' Właściciel lokalu może przedłużyć ważność.') : '') + '</p></div>' : '') +
+      (lastRedeem ? '<button class="btn btn--sm btn--ghost" id="undo">Cofnij ostatnie wykorzystanie</button>' : '') +
+      '<details class="box"><summary><b>Szczegóły i historia</b></summary><div class="stack small">' +
+      [v.source === 'online' && 'Kupiony online (Stripe)', v.buyer && 'Kupił(a): ' + v.buyer, v.buyer_email && 'E-mail: ' + v.buyer_email, v.buyer_phone && 'Telefon: ' + v.buyer_phone, v.price != null && 'Zapłacono: ' + fmtMoney(v.price) + (v.paid_with && v.source !== 'online' ? ' (' + (PAID.find((x) => x[0] === v.paid_with) || [, v.paid_with])[1] + ')' : ''), 'Kod: ' + v.code].filter(Boolean).map((x) => '<div>' + esc(x) + '</div>').join('') +
+      v.events.map((e) => '<div class="row row--between"><span>' + esc(voucherEventText(e)) + '</span><span class="muted">' + fmtShort(e.created_at) + '</span></div>').join('') + '</div></details>' +
+      (!fresh && S.canStamp ? '<div class="row"><button class="btn btn--sm" id="link">Link dla klienta</button><button class="btn btn--sm" id="print">Drukuj</button></div>' : '') +
+      (owner && (active || v.state === 'expired') ? '<form class="box" id="ext"><h3>Przedłuż ważność</h3><input name="d" type="date" min="' + v.valid_until + '"><button class="btn btn--sm">Przedłuż</button></form>' : '') +
+      (owner && active ? '<button class="btn btn--sm btn--danger" id="cancel">Anuluj voucher (np. zwrot pieniędzy)</button>' : '');
+
+    $('#back').addEventListener('click', () => go('vouchers'));
+    const act = async (fn, args, msg) => {
+      $$('button', main).forEach((x) => (x.disabled = true));
+      try { await rpc(fn, args); toast(msg); showVoucher(id); }
+      catch (e) { toast(e.message, true); $$('button', main).forEach((x) => (x.disabled = false)); }
+    };
+    const copyLink = async (token) => { const url = voucherUrl(token); try { await navigator.clipboard.writeText(url); toast('Link skopiowany'); } catch (e) { prompt('Link do vouchera:', url); } };
+    const cp = $('#copy'); if (cp) cp.addEventListener('click', () => copyLink(fresh));
+    const ln = $('#link'); if (ln) ln.addEventListener('click', async () => { try { copyLink(await rpc('voucher_link_token', { p_voucher: id })); } catch (e) { toast(e.message, true); } });
+    const pr = $('#print'); if (pr) pr.addEventListener('click', () => window.print());
+    const use = $('#use');
+    if (use) use.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const a = parseFloat(String(e.target.a.value).replace(',', '.'));
+      if (!(a > 0)) return toast('Wpisz kwotę do odliczenia.', true);
+      act('redeem_voucher', { p_voucher: id, p_amount: a, p_note: e.target.note.value }, 'Odliczono ' + fmtMoney(a));
+    });
+    const ua = $('#useAll'); if (ua) ua.addEventListener('click', () => act('redeem_voucher', { p_voucher: id, p_amount: null, p_note: null }, 'Voucher zrealizowany'));
+    const un = $('#undo'); if (un) un.addEventListener('click', () => act('undo_voucher', { p_voucher: id }, 'Cofnięto ostatnie wykorzystanie'));
+    const ex = $('#ext'); if (ex) ex.addEventListener('submit', (e) => { e.preventDefault(); if (!e.target.d.value) return toast('Wybierz nową datę.', true); act('extend_voucher', { p_voucher: id, p_until: e.target.d.value }, 'Ważność przedłużona'); });
+    const cn = $('#cancel');
+    if (cn) cn.addEventListener('click', () => {
+      const note = prompt('Anulować voucher? Klient nie będzie mógł go wykorzystać. Powód (opcjonalnie):', '');
+      if (note === null) return;
+      act('cancel_voucher', { p_voucher: id, p_note: note }, 'Voucher anulowany');
+    });
+  }
+
+  // ---------- sprzedaż voucherów online (Stripe) ----------
+
+  async function showShop(refresh) {
+    main.innerHTML = '<button class="btn btn--sm btn--ghost" id="back">← Vouchery</button><h1>Sprzedaż online</h1><div id="shop"><div class="spinner"></div></div>';
+    $('#back').addEventListener('click', () => go('vouchers'));
+    let st;
+    try { st = refresh ? await W.fn('stripe-connect', { action: 'status', business_id: S.biz.id }) : await rpc('voucher_shop_settings', { p_business: S.biz.id }); }
+    catch (e) { $('#shop').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
+    const shopUrl = cardUrl(S.biz.slug).replace('?l=', '?kup=');
+    const offers = st.offers.length ? st.offers : [{ kind: 'amount', value: 100 }, { kind: 'amount', value: 200 }];
+    const row = (o) => '<div class="box" data-row style="gap:8px"><div class="row"><select name="kind" style="flex:1"><option value="amount"' + (o.kind === 'amount' ? ' selected' : '') + '>Na kwotę</option><option value="service"' + (o.kind === 'service' ? ' selected' : '') + '>Na usługę</option></select>' +
+      '<input name="value" type="number" min="2" step="1" value="' + esc(o.value || '') + '" placeholder="cena zł" aria-label="Cena w złotych" style="width:96px"><button type="button" class="btn btn--sm btn--ghost" data-del aria-label="Usuń ofertę">✕</button></div>' +
+      '<input name="title" type="text" maxlength="80" value="' + esc(o.title || '') + '" placeholder="Opis usługi, np. Strzyżenie z modelowaniem"' + (o.kind === 'service' ? '' : ' hidden') + '></div>';
+    $('#shop').innerHTML =
+      '<div class="box"><h2>1. Konto Stripe lokalu</h2>' +
+      (!st.allowed ? '<p class="small">Sprzedaż voucherów jest w planie Pro.</p>' :
+        st.ready ? '<p class="ok">Konto Stripe gotowe do przyjmowania płatności.</p><p class="small muted">Wypłaty, zwroty i potwierdzenia płatności ustawiasz w <a href="https://dashboard.stripe.com" target="_blank" rel="noopener">panelu Stripe</a>.</p>'
+        : '<p class="small">Pieniądze z voucherów trafiają prosto na konto Twojego lokalu w Stripe. Ty jesteś sprzedawcą, Stripe pobiera swoją prowizję od płatności. Założenie konta zajmuje kilka minut (dane firmy i rachunek bankowy).</p>' +
+          '<button class="btn btn--accent btn--block" id="onboard">' + (st.connected ? 'Dokończ zakładanie konta Stripe' : 'Połącz konto Stripe') + '</button>' +
+          (st.connected ? '<button class="btn btn--sm" id="check">Sprawdź stan konta</button>' : '')) + '</div>' +
+      '<form class="stack" id="shopForm"><div class="box"><h2>2. Oferta</h2><p class="small muted">Co klient może kupić. Cena to kwota do zapłaty; voucher kwotowy ma wartość równą cenie.</p><div class="stack" id="rows">' + offers.map(row).join('') + '</div>' +
+      '<button type="button" class="btn btn--sm" id="addRow">+ Dodaj ofertę</button></div>' +
+      '<div class="box"><h2>3. Warunki sprzedaży</h2><p class="small muted">Pokażą się kupującemu przed płatnością. Opisz np. zwroty i odstąpienie od umowy (zakup przez internet), ważność i sposób realizacji. Treść warto sprawdzić z księgowym lub prawnikiem.</p><textarea name="terms" maxlength="2000" rows="6">' + esc(st.terms || '') + '</textarea></div>' +
+      '<div class="box"><label class="check"><input type="checkbox" name="enabled"' + (st.enabled ? ' checked' : '') + (st.ready ? '' : ' disabled') + '><span><b>Sprzedaję vouchery online</b><br><span class="small muted">Na karcie klienta pojawi się przycisk „Kup voucher”.</span></span></label>' +
+      (st.live ? '<p class="small">Link do sklepu: <a href="' + esc(shopUrl) + '" target="_blank">' + esc(shopUrl) + '</a></p><button type="button" class="btn btn--sm" id="copyShop">Kopiuj link do sklepu</button>' : '') + '</div>' +
+      '<p class="err" id="err" role="alert"></p><button class="btn btn--accent btn--big btn--block">Zapisz</button></form>';
+
+    const ob = $('#onboard');
+    if (ob) ob.addEventListener('click', async () => {
+      ob.disabled = true;
+      try { const r = await W.fn('stripe-connect', { action: 'onboard', business_id: S.biz.id }); location.href = r.url; }
+      catch (e) { toast(e.message, true); ob.disabled = false; }
+    });
+    const ck = $('#check'); if (ck) ck.addEventListener('click', () => showShop(true));
+    const cs = $('#copyShop'); if (cs) cs.addEventListener('click', () => navigator.clipboard.writeText(shopUrl).then(() => toast('Link skopiowany')));
+    const rows = $('#rows');
+    const bindRows = () => $$('[data-row]', rows).forEach((r) => {
+      r.querySelector('[name=kind]').onchange = (e) => { r.querySelector('[name=title]').hidden = e.target.value !== 'service'; };
+      r.querySelector('[data-del]').onclick = () => r.parentNode.removeChild(r);
+    });
+    bindRows();
+    $('#addRow').addEventListener('click', () => {
+      if ($$('[data-row]', rows).length >= 8) return toast('Najwyżej 8 ofert.', true);
+      rows.insertAdjacentHTML('beforeend', row({ kind: 'amount', value: '' })); bindRows();
+    });
+    $('#shopForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = e.target;
+      const list = $$('[data-row]', rows).map((r) => {
+        const kind = r.querySelector('[name=kind]').value, value = +String(r.querySelector('[name=value]').value).replace(',', '.');
+        return kind === 'service' ? { kind, value, title: r.querySelector('[name=title]').value.trim() } : { kind, value };
+      }).filter((o) => o.value);
+      try {
+        await rpc('set_voucher_shop', { p_business: S.biz.id, p: { offers: list, enabled: f.enabled.checked, terms: f.terms.value } });
+        const b = (await rpc('my_businesses')).find((x) => x.business.id === S.biz.id);
+        if (b) { S.biz = b.business; S.info = b; }
+        toast('Zapisano'); showShop();
+      } catch (ex) { $('#err').textContent = ex.message; toast(ex.message, true); }
+    });
+  }
+
   // ---------- skaner QR ----------
 
   function loadJsQR() {
@@ -382,6 +600,7 @@
       '<label>Ile pieczątek na karcie<input name="stamps_goal" type="number" min="3" max="20" value="' + b.stamps_goal + '"></label>' +
       '<div class="stack"><b class="small">Nagrody <span class="hint">(numer pieczątki i co klient dostaje; ostatnia pieczątka musi mieć nagrodę)</span></b>' + [0, 1, 2, 3].map((i) => rewardRow(rw[i], i)).join('') + '</div>' +
       '<label>Prezent urodzinowy <span class="hint">Puste = bez prezentu. Np. „−20% w dniu urodzin”.</span><input name="bday_reward" type="text" maxlength="60" value="' + esc(b.bday_reward || '') + '"></label></div>' +
+      '<div class="box"><h2>Vouchery</h2><label>Ważność nowych voucherów (miesiące) <span class="hint">Przy wydawaniu możesz ustawić inną datę.</span><input name="voucher_months" type="number" min="1" max="60" value="' + (b.voucher_months || 12) + '"></label></div>' +
       '<div class="box"><h2>Kontakt na karcie</h2><p class="hint">Puste pola się nie pokażą.</p>' +
       '<label>Rezerwacje (np. link do Booksy)<input name="booking_url" type="url" value="' + esc(b.booking_url || '') + '" placeholder="https://"></label>' +
       '<label>Telefon<input name="phone" type="tel" value="' + esc(b.phone || '') + '"></label>' +
@@ -399,6 +618,7 @@
       const p = {};
       ['name', 'category', 'color_bg', 'color_accent', 'stamp_mode', 'bday_reward', 'booking_url', 'phone', 'address', 'instagram_url', 'facebook_url', 'website_url'].forEach((k) => (p[k] = String(f.get(k) || '').trim()));
       p.stamps_goal = +f.get('stamps_goal');
+      p.voucher_months = String(f.get('voucher_months') || '');
       p.amount_per_stamp = p.stamp_mode === 'amount' ? String(f.get('amount_per_stamp') || '') : '';
       p.rewards = rewards;
       return p;

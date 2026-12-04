@@ -1,6 +1,6 @@
-// Karta klienta: dołączenie do programu lokalu i podgląd pieczątek.
+// Karta klienta: dołączenie do programu lokalu, podgląd pieczątek i voucher podarunkowy (?v=).
 (function () {
-  const { rpc, esc, $, $$, applyTheme, logoHtml, ICON, stampGrid, progress, rewardsList, redeemedNow, qrSvg, fmtShort, visitText, bdaySelects, toast } = window.WW;
+  const { rpc, fn, esc, fmtMoney, $, $$, applyTheme, logoHtml, ICON, stampGrid, progress, rewardsList, redeemedNow, qrSvg, fmtShort, visitText, bdaySelects, toast, giftHtml, voucherEventText, fmtDate, cardUrl } = window.WW;
   const main = $('#main');
   const STORE = 'ww.cards';   // { slug: token }
   const LAST = 'ww.last';
@@ -17,8 +17,19 @@
 
   async function start() {
     const q = new URLSearchParams(location.search);
-    const token = q.get('t'), slug = (q.get('l') || '').toLowerCase();
+    const token = q.get('t'), slug = (q.get('l') || '').toLowerCase(), vtoken = q.get('v');
     try {
+      if (q.get('kup')) {
+        const res = await rpc('get_voucher_shop', { p_slug: q.get('kup') });
+        if (!res) return message('Nie ma takiego lokalu', 'Sprawdź link.');
+        return showShop(res);
+      }
+      if (q.get('zamowienie')) return showOrder(q.get('zamowienie'));
+      if (vtoken) {
+        const res = await rpc('get_my_voucher', { p_token: vtoken });
+        if (!res) return message('Nie znaleziono vouchera', 'Link jest nieaktualny. Poproś lokal o nowy.');
+        return showVoucher(res, vtoken);
+      }
       if (token) {
         const res = await rpc('get_my_card', { p_token: token });
         if (!res) return message('Nie znaleziono karty', 'Link jest nieaktualny. Poproś obsługę lokalu o nowy.');
@@ -79,7 +90,8 @@
         '<label class="check"><input type="checkbox" name="ok" required><span>Akceptuję <a href="regulamin.html" target="_blank">regulamin</a> i <a href="prywatnosc.html" target="_blank">zasady prywatności</a>.</span></label>' +
         '<p class="err" id="err" role="alert"></p>' +
         '<button class="btn btn--accent btn--big btn--block" type="submit">Załóż kartę</button></form>'
-        : '<div class="box"><p>Ten lokal chwilowo nie przyjmuje nowych kart.</p></div>') + footer();
+        : '<div class="box"><p>Ten lokal chwilowo nie przyjmuje nowych kart.</p></div>') +
+      (b.voucher_shop ? '<a class="btn btn--block" href="?kup=' + esc(encodeURIComponent(b.slug)) + '">Kup voucher na prezent</a>' : '') + footer();
     const form = $('#join');
     if (!form) return;
     form.addEventListener('submit', async (e) => {
@@ -107,6 +119,7 @@
     const others = Object.keys(store.all()).filter((s) => s !== b.slug);
     const bdayNow = b.bday_reward && card.bday_today && card.birthday_used_year !== new Date().getFullYear();
     const links = [
+      b.voucher_shop && ['Kup voucher', '?kup=' + encodeURIComponent(b.slug), ICON.gift.replace('class="stamp__gift" ', '')],
       b.booking_url && ['Umów wizytę', b.booking_url, ICON.calendar],
       b.phone && ['Zadzwoń', 'tel:' + b.phone.replace(/\s/g, ''), ICON.phone],
       b.instagram_url && ['Instagram', b.instagram_url, ICON.insta],
@@ -135,6 +148,99 @@
     if (prev != null && card.stamps > prev) toast('Nowa pieczątka! 🎉');
     clearInterval(poll);
     poll = setInterval(refresh, 15000);
+  }
+
+  // Sklep z voucherami lokalu (płatność Stripe na konto lokalu)
+  function showShop(res) {
+    const { business: b, offers, terms } = res;
+    current = null; clearInterval(poll);
+    applyTheme(b);
+    document.title = 'Voucher na prezent · ' + b.name;
+    if (!offers.length) return message('Vouchery niedostępne', b.name + ' nie sprzedaje teraz voucherów online. Zapytaj w lokalu.');
+    let pick = 0;
+    const what = (o) => o.kind === 'amount' ? fmtMoney(o.value) : o.title;
+    main.innerHTML =
+      '<div class="head">' + logoHtml(b, 'head__logo') + '<div><div class="head__name">' + esc(b.name) + '</div><div class="head__sub">Voucher na prezent</div></div></div>' +
+      '<div class="offers" role="radiogroup" aria-label="Wybierz voucher">' + offers.map((o, i) => '<button type="button" class="offer" role="radio" data-o="' + i + '" aria-checked="' + (i === 0) + '"><b>' + esc(what(o)) + '</b>' + (o.kind === 'service' ? '<span>' + esc(fmtMoney(o.value)) + '</span>' : '<span>do wykorzystania w częściach</span>') + '</button>').join('') + '</div>' +
+      '<form class="box" id="buy" novalidate>' +
+      '<label>Dla kogo <span class="hint">Opcjonalnie. Imię pojawi się na voucherze.</span><input name="recipient" type="text" maxlength="80"></label>' +
+      '<label>Dedykacja <span class="hint">Opcjonalnie.</span><textarea name="message" maxlength="200"></textarea></label>' +
+      '<label>Twoje imię i nazwisko<input name="buyer" type="text" autocomplete="name" required maxlength="80"></label>' +
+      '<label>E-mail <span class="hint">Na ten adres przyjdzie potwierdzenie płatności.</span><input name="buyer_email" type="email" autocomplete="email" required maxlength="120"></label>' +
+      '<label>Telefon <span class="hint">Opcjonalnie.</span><input name="buyer_phone" type="tel" autocomplete="tel" maxlength="30"></label>' +
+      '<p class="small muted">Sprzedawcą vouchera jest ' + esc(b.name) + '. Płatność (BLIK, karta i inne metody) obsługuje Stripe. Voucher jest ważny ' + (b.voucher_months || 12) + ' mies. od zakupu i nie jest rezerwacją: termin ustalasz z lokalem.</p>' +
+      (terms ? '<details><summary class="small"><b>Warunki sprzedaży voucherów</b></summary><p class="small" style="white-space:pre-line;margin-top:8px">' + esc(terms) + '</p></details>' : '') +
+      '<label class="check"><input type="checkbox" name="ok" required><span>Akceptuję ' + (terms ? 'warunki sprzedaży voucherów lokalu' : 'zasady zakupu powyżej') + ' i <a href="prywatnosc.html" target="_blank">zasady prywatności</a>.</span></label>' +
+      '<p class="err" id="err" role="alert"></p>' +
+      '<button class="btn btn--accent btn--big btn--block" type="submit" id="pay">Zapłać ' + esc(fmtMoney(offers[0].value)) + '</button></form>' + footer();
+    $$('[data-o]').forEach((x) => x.addEventListener('click', () => {
+      pick = +x.dataset.o;
+      $$('[data-o]').forEach((y) => y.setAttribute('aria-checked', y === x));
+      $('#pay').textContent = 'Zapłać ' + fmtMoney(offers[pick].value);
+    }));
+    const form = $('#buy');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = new FormData(form), err = $('#err'); err.textContent = '';
+      if (String(f.get('buyer') || '').trim().length < 2) return (err.textContent = 'Podaj swoje imię i nazwisko.');
+      if (!/^\S+@\S+\.\S+$/.test(String(f.get('buyer_email') || '').trim())) return (err.textContent = 'Podaj poprawny e-mail.');
+      if (!f.get('ok')) return (err.textContent = 'Zaznacz akceptację warunków.');
+      const btn = $('#pay'); btn.disabled = true;
+      try {
+        const out = await fn('voucher-checkout', { slug: b.slug, offer: pick, buyer: f.get('buyer'), buyer_email: f.get('buyer_email'), buyer_phone: f.get('buyer_phone'), recipient: f.get('recipient'), message: f.get('message') });
+        location.href = out.url;
+      } catch (ex) { err.textContent = ex.message; btn.disabled = false; }
+    });
+  }
+
+  // Powrót ze Stripe: czekamy na potwierdzenie płatności i pokazujemy voucher
+  async function showOrder(otoken, tries) {
+    tries = tries || 0;
+    let o;
+    try { o = await rpc('get_voucher_order', { p_token: otoken }); } catch (e) { o = null; }
+    if (!o) return message('Nie znaleziono zamówienia', 'Jeśli zapłaciłeś, skontaktuj się z lokalem.');
+    applyTheme(o.business);
+    if (o.status === 'paid' && o.voucher_token) {
+      try { const a = JSON.parse(localStorage.getItem('ww.vouchers') || '[]'); if (!a.includes(o.voucher_token)) { a.push(o.voucher_token); localStorage.setItem('ww.vouchers', JSON.stringify(a)); } } catch (e) {}
+      location.replace('?v=' + encodeURIComponent(o.voucher_token) + '&nowy=1');
+      return;
+    }
+    if (o.status === 'failed' || o.status === 'refunded') return message('Płatność nieudana', 'Voucher nie został wydany. Możesz spróbować jeszcze raz.');
+    main.innerHTML = '<div class="box center" style="margin-top:16vh"><div class="spinner" style="margin:8px auto"></div><h1>Czekamy na potwierdzenie płatności</h1><p class="muted">' +
+      (tries > 40 ? 'Płatność przelewem może potrwać dłużej. Zachowaj ten link: voucher pojawi się tutaj po zaksięgowaniu.' : 'To zwykle kilka sekund. Nie zamykaj tej strony.') + '</p></div>';
+    setTimeout(() => showOrder(otoken, tries + 1), tries > 40 ? 15000 : 3000);
+  }
+
+  // Voucher podarunkowy: link otwiera go obdarowany, pokazuje kod w lokalu
+  function showVoucher(res, vtoken) {
+    const { voucher: v, business: b } = res;
+    current = null;
+    applyTheme(b);
+    document.title = 'Voucher · ' + b.name;
+    const hasCard = !!store.all()[b.slug];
+    const isNew = new URLSearchParams(location.search).get('nowy');
+    main.innerHTML =
+      (isNew ? '<div class="box box--accent"><b>Dziękujemy! Voucher opłacony.</b><p class="small">Zapisz ten link albo dodaj stronę do zakładek: to jest Twój voucher. Możesz go wysłać obdarowanemu lub wydrukować.</p><div class="row"><button class="btn btn--primary btn--sm" id="share">Udostępnij link</button></div></div>' : '') +
+      giftHtml(b, v) +
+      '<div class="box"><h3>Jak wykorzystać</h3><p class="small">' + (v.state === 'active'
+        ? 'Pokaż ten kod w lokalu ' + esc(b.name) + '. Obsługa zeskanuje go i odliczy ' + (v.kind === 'amount' ? 'kwotę zakupu. Resztę wykorzystasz następnym razem, do ' + esc(fmtDate(v.valid_until)) + '.' : 'usługę z vouchera.') +
+          ' Voucher nie jest rezerwacją: termin ustal bezpośrednio z lokalem.'
+        : v.state === 'expired' ? 'Termin ważności minął. Jeśli to pomyłka, skontaktuj się z lokalem.' : 'Ten voucher nie jest już aktywny.') + '</p>' +
+      '<div class="row"><button class="btn btn--sm" id="print">Drukuj</button>' + (b.phone ? '<a class="btn btn--sm" href="tel:' + esc(b.phone.replace(/\s/g, '')) + '">Zadzwoń do lokalu</a>' : '') + '</div></div>' +
+      (v.events.some((e) => e.kind === 'redeem') ? '<details class="box"><summary><b>Historia</b></summary><div class="stack small">' + v.events.map((e) => '<div class="row row--between"><span>' + esc(voucherEventText(e)) + '</span><span class="muted">' + fmtShort(e.created_at) + '</span></div>').join('') + '</div></details>' : '') +
+      (b.active && !hasCard ? '<div class="box"><h3>Wracasz do ' + esc(b.name) + '?</h3><p class="small">Załóż darmową kartę stałego klienta i zbieraj pieczątki.</p><a class="btn btn--accent" href="' + esc(cardUrl(b.slug)) + '">Załóż kartę</a></div>' : '') +
+      footer();
+    $('#print').addEventListener('click', () => window.print());
+    const sh = $('#share');
+    if (sh) sh.addEventListener('click', async () => {
+      const url = location.origin + location.pathname + '?v=' + encodeURIComponent(vtoken);
+      try { if (navigator.share) await navigator.share({ title: 'Voucher ' + b.name, url }); else { await navigator.clipboard.writeText(url); toast('Link skopiowany'); } } catch (e) {}
+    });
+    clearInterval(poll);
+    poll = setInterval(async () => {
+      if (document.hidden) return;
+      try { const r = await rpc('get_my_voucher', { p_token: vtoken }); if (r && JSON.stringify(r.voucher) !== JSON.stringify(v)) showVoucher(r, vtoken); } catch (e) { /* spróbujemy za chwilę */ }
+    }, 15000);
   }
 
   async function refresh() {

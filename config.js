@@ -5,5 +5,7 @@ window.APP_CONFIG = {
   APP_NAME: 'WartoWracać',
   // adres, pod którym działa karta, np. 'https://wartowracac.pl/karta/'; puste = bieżący adres
   BASE_URL: '',
-  CONTACT_EMAIL: 'kontakt@wartowracac.pl'
+  CONTACT_EMAIL: 'kontakt@wartowracac.pl',
+  // sprzedaż voucherów online przez Stripe Connect; włączyć po konfiguracji Stripe (INSTRUKCJA.md)
+  VOUCHERS_ONLINE: false
 };
