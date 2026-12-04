@@ -168,6 +168,11 @@ input[type=color] { width: 56px; height: 44px; padding: 2px; border: 1px solid v
 .gift__code .qr svg { width: min(180px, 55vw); }
 .gift__foot { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: .85rem; font-weight: 700; opacity: .9; }
 .gift.is-off .gift__what { text-decoration: line-through; opacity: .6; }
+.offers { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.offer { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; text-align: left; padding: 14px; border-radius: var(--radius); border: 2px solid var(--line); background: var(--surface); }
+.offer b { font-size: 1.15rem; }
+.offer span { color: var(--muted); font-size: .8rem; }
+.offer[aria-checked=true] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .seg { display: flex; gap: 6px; flex-wrap: wrap; }
 .seg button { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-weight: 700; font-size: .85rem; }
 .seg button[aria-pressed=true] { background: var(--text); color: #fff; border-color: var(--text); }

@@ -43,6 +43,14 @@ do $$ begin
   alter table public.businesses add constraint businesses_voucher_months_chk check (voucher_months between 1 and 60);
 exception when duplicate_object then null; end $$;
 
+-- Sprzedaż voucherów online (Stripe Connect: sprzedawcą jest lokal, pieniądze idą na jego konto Stripe)
+alter table public.businesses add column if not exists stripe_account text;
+alter table public.businesses add column if not exists stripe_ready boolean not null default false;
+alter table public.businesses add column if not exists voucher_shop boolean not null default false;
+-- oferty: [{"kind":"amount","value":100},{"kind":"service","title":"Strzyżenie","value":120}]
+alter table public.businesses add column if not exists voucher_offers jsonb not null default '[]'::jsonb;
+alter table public.businesses add column if not exists voucher_terms text;
+
 -- Kto obsługuje lokal: właściciel (owner) i pracownicy (staff)
 create table if not exists public.members (
   business_id uuid not null references public.businesses(id) on delete cascade,
@@ -164,6 +172,7 @@ language sql stable as $$
     'phone', b.phone, 'address', b.address, 'booking_url', b.booking_url,
     'instagram_url', b.instagram_url, 'facebook_url', b.facebook_url, 'website_url', b.website_url,
     'voucher_months', b.voucher_months,
+    'voucher_shop', b.voucher_shop and b.stripe_ready and b.status <> 'paused' and (b.plan = 'pro' or b.status = 'trial'),
     'active', b.status <> 'paused'
   );
 $$;
@@ -619,7 +628,7 @@ language sql stable as $$
     'id', v.id, 'code', v.code, 'kind', v.kind, 'title', v.title, 'value', v.value, 'balance', v.balance,
     'price', v.price, 'paid_with', v.paid_with, 'recipient', v.recipient, 'buyer', v.buyer, 'buyer_phone', v.buyer_phone,
     'message', v.message, 'valid_until', v.valid_until, 'status', v.status, 'state', public.voucher_state(v),
-    'source', v.source, 'created_at', v.created_at,
+    'source', v.source, 'created_at', v.created_at, 'buyer_email', to_jsonb(v)->>'buyer_email',
     'token', case when with_token then v.token else null end,
     'events', coalesce((
       select json_agg(json_build_object('kind', e.kind, 'amount', e.amount, 'note', e.note, 'created_at', e.created_at) order by e.created_at desc, e.id desc)
@@ -636,7 +645,7 @@ begin
   select * into v from public.vouchers where token = p_token;
   if not found then return null; end if;
   select * into b from public.businesses where id = v.business_id;
-  j := public.voucher_json(v, false)::jsonb - 'price' - 'paid_with' - 'buyer_phone' - 'source';
+  j := public.voucher_json(v, false)::jsonb - 'price' - 'paid_with' - 'buyer_phone' - 'buyer_email' - 'source';
   return json_build_object('voucher', j, 'business', public.business_json(b));
 end $$;
 
@@ -676,14 +685,15 @@ begin
   return coalesce((
     select json_agg(x order by x.created_at desc)
     from (
-      select v.id, v.code, v.kind, v.title, v.value, v.balance, v.recipient, v.buyer, v.valid_until, v.status, v.created_at,
+      select v.id, v.code, v.kind, v.title, v.value, v.balance, v.recipient, v.buyer, v.valid_until, v.status, v.created_at, v.source,
              public.voucher_state(v) as state
       from public.vouchers v
       where v.business_id = p_business
         and (p_filter = 'all' or public.voucher_state(v) = p_filter)
         and (q = '' or lower(coalesce(v.recipient, '')) like '%' || q || '%' or lower(coalesce(v.buyer, '')) like '%' || q || '%'
              or lower(coalesce(v.title, '')) like '%' || q || '%' or lower(v.code) = q
-             or replace(coalesce(v.buyer_phone, ''), ' ', '') like '%' || replace(q, ' ', '') || '%')
+             or replace(coalesce(v.buyer_phone, ''), ' ', '') like '%' || replace(q, ' ', '') || '%'
+             or lower(coalesce(to_jsonb(v)->>'buyer_email', '')) like '%' || q || '%')
       order by v.created_at desc
       limit 300
     ) x
@@ -812,6 +822,182 @@ begin
   );
 end $$;
 
+-- ---------- Vouchery online (Stripe Connect) ----------
+-- Zamówienia zakłada i opłaca funkcja voucher-checkout / stripe-webhook (service role).
+-- Voucher powstaje dopiero po potwierdzeniu płatności przez Stripe.
+
+alter table public.vouchers add column if not exists buyer_email text check (buyer_email is null or char_length(buyer_email) <= 120);
+
+create table if not exists public.voucher_orders (
+  id             uuid primary key default gen_random_uuid(),
+  token          text not null unique default encode(gen_random_bytes(18), 'hex'),  -- klucz kupującego do strony „dziękujemy”
+  business_id    uuid not null references public.businesses(id) on delete cascade,
+  kind           text not null check (kind in ('amount', 'service')),
+  title          text,
+  value          numeric(10,2),
+  price          numeric(10,2) not null check (price >= 2),
+  buyer          text not null check (char_length(buyer) between 2 and 80),
+  buyer_email    text not null check (char_length(buyer_email) between 5 and 120),
+  buyer_phone    text check (buyer_phone is null or char_length(buyer_phone) <= 30),
+  recipient      text check (recipient is null or char_length(recipient) <= 80),
+  message        text check (message is null or char_length(message) <= 200),
+  stripe_account text not null,
+  stripe_session text unique,
+  payment_intent text,
+  status         text not null default 'pending' check (status in ('pending', 'paid', 'failed', 'refunded')),
+  voucher_id     uuid references public.vouchers(id) on delete set null,
+  created_at     timestamptz not null default now(),
+  paid_at        timestamptz
+);
+create index if not exists voucher_orders_business_idx on public.voucher_orders(business_id, created_at desc);
+alter table public.voucher_orders enable row level security;
+
+-- Oferta sklepu z voucherami dla kupującego (bez logowania)
+create or replace function public.get_voucher_shop(p_slug text)
+returns json language plpgsql stable security definer set search_path = public as $$
+declare b public.businesses;
+begin
+  select * into b from public.businesses where slug = lower(trim(p_slug));
+  if not found then return null; end if;
+  return json_build_object('business', public.business_json(b),
+    'offers', case when (public.business_json(b)->>'voucher_shop')::boolean then b.voucher_offers else '[]'::jsonb end,
+    'terms', b.voucher_terms);
+end $$;
+
+-- Właściciel: ustawienia sprzedaży online
+create or replace function public.voucher_shop_settings(p_business uuid)
+returns json language plpgsql stable security definer set search_path = public as $$
+declare b public.businesses;
+begin
+  perform public.owner_check(p_business);
+  select * into b from public.businesses where id = p_business;
+  return json_build_object('connected', b.stripe_account is not null, 'ready', b.stripe_ready, 'enabled', b.voucher_shop,
+    'offers', b.voucher_offers, 'terms', b.voucher_terms, 'allowed', public.vouchers_allowed(p_business),
+    'live', (public.business_json(b)->>'voucher_shop')::boolean);
+end $$;
+
+create or replace function public.set_voucher_shop(p_business uuid, p jsonb)
+returns json language plpgsql security definer set search_path = public as $$
+declare o jsonb := coalesce(p->'offers', '[]'::jsonb); en boolean := coalesce((p->>'enabled')::boolean, false);
+begin
+  perform public.owner_check(p_business);
+  if jsonb_typeof(o) <> 'array' or jsonb_array_length(o) > 8 then raise exception 'Ustaw najwyżej 8 ofert.'; end if;
+  if exists (select 1 from jsonb_array_elements(o) e where
+      coalesce(e->>'kind', '') not in ('amount', 'service')
+      or coalesce((e->>'value')::numeric, 0) < 2 or (e->>'value')::numeric > 10000
+      or (e->>'kind' = 'service' and char_length(coalesce(trim(e->>'title'), '')) not between 2 and 80)) then
+    raise exception 'Każda oferta musi mieć cenę od 2 do 10 000 zł, a voucher na usługę także jej opis.';
+  end if;
+  if en and jsonb_array_length(o) = 0 then raise exception 'Dodaj co najmniej jedną ofertę.'; end if;
+  if en and not exists (select 1 from public.businesses where id = p_business and stripe_ready) then
+    raise exception 'Najpierw dokończ zakładanie konta Stripe.';
+  end if;
+  update public.businesses set voucher_offers = o, voucher_shop = en,
+    voucher_terms = case when p ? 'terms' then nullif(left(trim(p->>'terms'), 2000), '') else voucher_terms end
+  where id = p_business;
+  return public.voucher_shop_settings(p_business);
+end $$;
+
+-- Strona „dziękujemy”: kupujący sprawdza, czy płatność doszła, i dostaje link do vouchera
+create or replace function public.get_voucher_order(p_token text)
+returns json language plpgsql stable security definer set search_path = public as $$
+declare o public.voucher_orders; v public.vouchers; b public.businesses;
+begin
+  select * into o from public.voucher_orders where token = p_token;
+  if not found then return null; end if;
+  select * into b from public.businesses where id = o.business_id;
+  if o.voucher_id is not null then select * into v from public.vouchers where id = o.voucher_id; end if;
+  return json_build_object('status', o.status, 'business', public.business_json(b),
+    'voucher_token', case when o.status = 'paid' then v.token end, 'price', o.price);
+end $$;
+
+-- Tylko dla funkcji serwerowych (service role) ----------------------------------
+
+-- Nowe zamówienie: oferta wybrana po numerze, cena zawsze z bazy (nie z przeglądarki)
+create or replace function public.srv_create_voucher_order(p_slug text, p_offer int, p jsonb)
+returns json language plpgsql security definer set search_path = public as $$
+declare b public.businesses; e jsonb; o public.voucher_orders; em text := lower(trim(coalesce(p->>'buyer_email', '')));
+begin
+  select * into b from public.businesses where slug = lower(trim(p_slug));
+  if not found or not coalesce((public.business_json(b)->>'voucher_shop')::boolean, false) then raise exception 'Ten lokal nie sprzedaje teraz voucherów online.'; end if;
+  e := b.voucher_offers->p_offer;
+  if e is null then raise exception 'Wybierz voucher.'; end if;
+  if char_length(trim(coalesce(p->>'buyer', ''))) < 2 then raise exception 'Podaj swoje imię i nazwisko.'; end if;
+  if em !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'Podaj poprawny e-mail.'; end if;
+  insert into public.voucher_orders (business_id, kind, title, value, price, buyer, buyer_email, buyer_phone, recipient, message, stripe_account)
+  values (b.id, e->>'kind', nullif(trim(e->>'title'), ''), (e->>'value')::numeric, (e->>'value')::numeric,
+          trim(p->>'buyer'), em, nullif(left(trim(coalesce(p->>'buyer_phone', '')), 30), ''),
+          nullif(left(trim(coalesce(p->>'recipient', '')), 80), ''), nullif(left(trim(coalesce(p->>'message', '')), 200), ''), b.stripe_account)
+  returning * into o;
+  return json_build_object('order_id', o.id, 'token', o.token, 'price', o.price, 'kind', o.kind, 'title', o.title,
+    'value', o.value, 'stripe_account', o.stripe_account, 'business_name', b.name, 'buyer_email', o.buyer_email, 'slug', b.slug);
+end $$;
+
+create or replace function public.srv_set_order_session(p_order uuid, p_session text)
+returns void language sql security definer set search_path = public as $$
+  update public.voucher_orders set stripe_session = p_session where id = p_order and stripe_session is null;
+$$;
+
+-- Płatność potwierdzona przez Stripe: wydaje voucher. Bezpieczne przy powtórzeniu webhooka.
+create or replace function public.srv_fulfill_voucher_order(p_session text, p_account text, p_payment_intent text, p_amount_cents int, p_order uuid default null)
+returns json language plpgsql security definer set search_path = public as $$
+declare o public.voucher_orders; b public.businesses; v public.vouchers;
+begin
+  -- po sesji, a gdy webhook wyprzedził zapis sesji: po numerze zamówienia z metadanych
+  select * into o from public.voucher_orders where stripe_session = p_session or (stripe_session is null and id = p_order) for update;
+  if not found then raise exception 'Nieznana sesja płatności %', p_session; end if;
+  if o.stripe_account <> p_account then raise exception 'Sesja % nie należy do konta %', p_session, p_account; end if;
+  if o.voucher_id is not null then return json_build_object('voucher_id', o.voucher_id, 'repeat', true); end if;
+  if p_amount_cents <> round(o.price * 100) then raise exception 'Kwota płatności % nie zgadza się z zamówieniem %', p_amount_cents, o.id; end if;
+  select * into b from public.businesses where id = o.business_id;
+  insert into public.vouchers (business_id, code, kind, title, value, balance, price, paid_with, recipient, buyer, buyer_phone, buyer_email, message, valid_until, source)
+  values (o.business_id, public.new_voucher_code(), o.kind, o.title, o.value, case when o.kind = 'amount' then o.value end, o.price, 'inne',
+          o.recipient, o.buyer, o.buyer_phone, o.buyer_email, o.message, (public.today_pl() + make_interval(months => b.voucher_months))::date, 'online')
+  returning * into v;
+  insert into public.voucher_events (voucher_id, business_id, kind, amount, note) values (v.id, v.business_id, 'issued', v.value, 'zakup online');
+  update public.voucher_orders set status = 'paid', paid_at = now(), voucher_id = v.id, payment_intent = p_payment_intent, stripe_session = p_session where id = o.id;
+  return json_build_object('voucher_id', v.id, 'token', v.token, 'code', v.code, 'buyer_email', o.buyer_email);
+end $$;
+
+create or replace function public.srv_fail_voucher_order(p_session text)
+returns void language sql security definer set search_path = public as $$
+  update public.voucher_orders set status = 'failed' where stripe_session = p_session and status = 'pending';
+$$;
+
+-- Pełny zwrot w Stripe: niewykorzystany voucher zostaje anulowany
+create or replace function public.srv_refund_voucher_order(p_payment_intent text, p_account text)
+returns void language plpgsql security definer set search_path = public as $$
+declare o public.voucher_orders;
+begin
+  select * into o from public.voucher_orders where payment_intent = p_payment_intent and stripe_account = p_account for update;
+  if not found then return; end if;
+  update public.voucher_orders set status = 'refunded' where id = o.id;
+  if o.voucher_id is not null then
+    update public.vouchers set status = 'cancelled' where id = o.voucher_id and status = 'active';
+    if found then
+      insert into public.voucher_events (voucher_id, business_id, kind, note) values (o.voucher_id, o.business_id, 'cancel', 'zwrot płatności w Stripe');
+    end if;
+  end if;
+end $$;
+
+create or replace function public.srv_stripe_account(p_business uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select stripe_account from public.businesses where id = p_business;
+$$;
+
+create or replace function public.srv_set_stripe_account(p_business uuid, p_account text, p_ready boolean)
+returns void language sql security definer set search_path = public as $$
+  update public.businesses set stripe_account = coalesce(p_account, stripe_account), stripe_ready = coalesce(p_ready, stripe_ready),
+    voucher_shop = case when coalesce(p_ready, stripe_ready) then voucher_shop else false end
+  where id = p_business;
+$$;
+
+create or replace function public.srv_set_stripe_ready(p_account text, p_ready boolean)
+returns void language sql security definer set search_path = public as $$
+  update public.businesses set stripe_ready = p_ready, voucher_shop = case when p_ready then voucher_shop else false end
+  where stripe_account = p_account;
+$$;
+
 -- ---------- Uprawnienia do funkcji ----------
 
 revoke all on all functions in schema public from public, anon;
@@ -827,7 +1013,14 @@ grant execute on function
   public.get_voucher(uuid), public.voucher_link_token(uuid), public.redeem_voucher(uuid, numeric, text), public.undo_voucher(uuid),
   public.cancel_voucher(uuid, text), public.extend_voucher(uuid, date), public.voucher_stats(uuid)
 to authenticated;
-grant execute on function public.get_my_voucher(text) to anon, authenticated;
+grant execute on function public.get_my_voucher(text), public.get_voucher_shop(text), public.get_voucher_order(text) to anon, authenticated;
+grant execute on function public.voucher_shop_settings(uuid), public.set_voucher_shop(uuid, jsonb) to authenticated;
+grant execute on function
+  public.srv_create_voucher_order(text, int, jsonb), public.srv_set_order_session(uuid, text),
+  public.srv_fulfill_voucher_order(text, text, text, int, uuid), public.srv_fail_voucher_order(text),
+  public.srv_refund_voucher_order(text, text), public.srv_stripe_account(uuid),
+  public.srv_set_stripe_account(uuid, text, boolean), public.srv_set_stripe_ready(text, boolean), public.is_owner(uuid)
+to service_role;
 
 -- ---------- Logo lokali (Storage) ----------
 -- Publiczny folder „logos”. Plik trafia do katalogu o nazwie = id lokalu,

@@ -24,6 +24,19 @@
     return data;
   }
 
+  // Funkcja serwerowa (Supabase Edge Functions), np. płatności Stripe
+  async function fn(name, body) {
+    const { data } = await sb.auth.getSession();
+    const tok = data.session ? data.session.access_token : CFG.SUPABASE_ANON_KEY;
+    let res;
+    try {
+      res = await fetch(CFG.SUPABASE_URL + '/functions/v1/' + name, { method: 'POST', headers: { apikey: CFG.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+    } catch (e) { throw new Error('Brak połączenia z internetem. Spróbuj jeszcze raz.'); }
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok || out.error) throw new Error(out.error || 'Usługa chwilowo nie działa. Spróbuj za chwilę.');
+    return out;
+  }
+
   // Kolor tekstu, który będzie czytelny na danym tle
   function onColor(hex) {
     const n = parseInt(String(hex).slice(1), 16);
@@ -176,5 +189,5 @@
       '<select name="month" aria-label="Miesiąc urodzin"><option value="">Miesiąc</option>' + MONTHS.map((x, i) => '<option value="' + (i + 1) + '"' + (i + 1 === m ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></div>';
   }
 
-  window.WW = { CFG, sb, esc, $, $$, plural, stampsWord, rpc, onColor, applyTheme, initials, logoHtml, ICON, rewardsOf, stampGrid, progress, rewardsList, redeemedNow, fmtMoney, fmtShort, fmtBday, visitText, qrSvg, cardUrl, toast, bdaySelects, fmtDate, VSTATE, voucherWhat, voucherLeft, voucherEventText, giftHtml, voucherUrl };
+  window.WW = { CFG, sb, esc, $, $$, plural, stampsWord, rpc, fn, onColor, applyTheme, initials, logoHtml, ICON, rewardsOf, stampGrid, progress, rewardsList, redeemedNow, fmtMoney, fmtShort, fmtBday, visitText, qrSvg, cardUrl, toast, bdaySelects, fmtDate, VSTATE, voucherWhat, voucherLeft, voucherEventText, giftHtml, voucherUrl };
 })();

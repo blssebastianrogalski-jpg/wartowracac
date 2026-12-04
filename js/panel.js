@@ -117,6 +117,8 @@
     try { localStorage.setItem(BIZ_KEY, S.biz.id); } catch (e) {}
     applyTheme(S.biz);
     nav.hidden = false;
+    const back = new URLSearchParams(location.search).get('stripe');
+    if (back && S.role === 'owner' && CFG.VOUCHERS_ONLINE) { history.replaceState(null, '', location.pathname); return go('shop', true); }
     go('clients');
   }
 
@@ -173,6 +175,7 @@
     if (view === 'vouchers') return showVouchers();
     if (view === 'voucher') return showVoucher(arg);
     if (view === 'newVoucher') return showNewVoucher();
+    if (view === 'shop') return showShop(arg);
   }
   nav.addEventListener('click', (e) => { const b = e.target.closest('button[data-go]'); if (b) go(b.dataset.go); });
 
@@ -331,11 +334,13 @@
       '<div class="stats" id="vstats"><div class="spinner"></div></div>' +
       (canIssue() ? '<button class="btn btn--accent btn--big btn--block" id="newV">+ Wydaj voucher</button>'
         : S.info.plan !== 'pro' && S.info.status !== 'trial' ? '<div class="box box--accent"><b>Vouchery są w planie Pro</b><p class="small">Wydane wcześniej vouchery możesz nadal realizować. Żeby wydawać nowe, napisz do nas' + (CFG.CONTACT_EMAIL ? ': <a href="mailto:' + esc(CFG.CONTACT_EMAIL) + '">' + esc(CFG.CONTACT_EMAIL) + '</a>' : '') + '.</p></div>' : '') +
+      (S.role === 'owner' && CFG.VOUCHERS_ONLINE ? '<button class="btn btn--block" id="shopBtn">Sprzedaż online' + (S.biz.voucher_shop ? ' (włączona)' : '') + '</button>' : '') +
       '<div class="seg" id="vf">' + [['active', 'Aktywne'], ['used', 'Wykorzystane'], ['expired', 'Po terminie'], ['all', 'Wszystkie']].map((x) => '<button type="button" data-f="' + x[0] + '" aria-pressed="' + (S.vfilter === x[0]) + '">' + x[1] + '</button>').join('') + '</div>' +
       '<input type="search" id="vq" placeholder="Szukaj: dla kogo, kupujący, telefon, kod" value="' + esc(S.vquery) + '">' +
       '<div id="vlist"><div class="spinner"></div></div>';
     bindHeader();
     const nv = $('#newV'); if (nv) nv.addEventListener('click', () => go('newVoucher'));
+    const sbn = $('#shopBtn'); if (sbn) sbn.addEventListener('click', () => go('shop'));
     $$('[data-f]').forEach((b) => b.addEventListener('click', () => { S.vfilter = b.dataset.f; $$('[data-f]').forEach((x) => x.setAttribute('aria-pressed', x === b)); loadVouchers(); }));
     $('#vq').addEventListener('input', (e) => { S.vquery = e.target.value; clearTimeout(searchTimer); searchTimer = setTimeout(loadVouchers, 250); });
     loadVouchers();
@@ -353,7 +358,7 @@
       const rows = await rpc('list_vouchers', { p_business: S.biz.id, p_query: S.vquery, p_filter: S.vfilter });
       if (!rows.length) { box.innerHTML = '<div class="box center muted">' + (S.vquery ? 'Nic nie znaleziono.' : S.vfilter === 'active' ? 'Brak aktywnych voucherów.' : 'Brak voucherów.') + '</div>'; return; }
       box.innerHTML = '<div class="list">' + rows.map((v) => '<button class="item" data-v="' + v.id + '"><div class="grow"><div class="item__name">' + esc(voucherWhat(v)) + (v.recipient ? ' · ' + esc(v.recipient) : '') + '</div><div class="item__sub">' +
-        esc(voucherLeft(v)) + ' · do ' + esc(fmtDate(v.valid_until)) + ' · ' + esc(v.code) + '</div></div>' + (v.state !== 'active' ? '<span class="tag">' + esc(VSTATE[v.state]) + '</span>' : '') + '</button>').join('') + '</div>';
+        esc(voucherLeft(v)) + ' · do ' + esc(fmtDate(v.valid_until)) + ' · ' + esc(v.code) + '</div></div>' + (v.state !== 'active' ? '<span class="tag">' + esc(VSTATE[v.state]) + '</span>' : v.source === 'online' ? '<span class="tag">online</span>' : '') + '</button>').join('') + '</div>';
       $$('[data-v]', box).forEach((b) => b.addEventListener('click', () => go('voucher', b.dataset.v)));
     } catch (e) { box.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
   }
@@ -432,7 +437,7 @@
       (!active ? '<div class="box"><p><b>' + esc(VSTATE[v.state]) + '.</b> ' + (v.state === 'expired' ? 'Termin minął ' + esc(fmtDate(v.valid_until)) + '.' + (owner ? ' Możesz przedłużyć ważność poniżej.' : ' Właściciel lokalu może przedłużyć ważność.') : '') + '</p></div>' : '') +
       (lastRedeem ? '<button class="btn btn--sm btn--ghost" id="undo">Cofnij ostatnie wykorzystanie</button>' : '') +
       '<details class="box"><summary><b>Szczegóły i historia</b></summary><div class="stack small">' +
-      [v.buyer && 'Kupił(a): ' + v.buyer, v.buyer_phone && 'Telefon: ' + v.buyer_phone, v.price != null && 'Zapłacono: ' + fmtMoney(v.price) + (v.paid_with ? ' (' + (PAID.find((x) => x[0] === v.paid_with) || [, v.paid_with])[1] + ')' : ''), 'Kod: ' + v.code].filter(Boolean).map((x) => '<div>' + esc(x) + '</div>').join('') +
+      [v.source === 'online' && 'Kupiony online (Stripe)', v.buyer && 'Kupił(a): ' + v.buyer, v.buyer_email && 'E-mail: ' + v.buyer_email, v.buyer_phone && 'Telefon: ' + v.buyer_phone, v.price != null && 'Zapłacono: ' + fmtMoney(v.price) + (v.paid_with && v.source !== 'online' ? ' (' + (PAID.find((x) => x[0] === v.paid_with) || [, v.paid_with])[1] + ')' : ''), 'Kod: ' + v.code].filter(Boolean).map((x) => '<div>' + esc(x) + '</div>').join('') +
       v.events.map((e) => '<div class="row row--between"><span>' + esc(voucherEventText(e)) + '</span><span class="muted">' + fmtShort(e.created_at) + '</span></div>').join('') + '</div></details>' +
       (!fresh && S.canStamp ? '<div class="row"><button class="btn btn--sm" id="link">Link dla klienta</button><button class="btn btn--sm" id="print">Drukuj</button></div>' : '') +
       (owner && (active || v.state === 'expired') ? '<form class="box" id="ext"><h3>Przedłuż ważność</h3><input name="d" type="date" min="' + v.valid_until + '"><button class="btn btn--sm">Przedłuż</button></form>' : '') +
@@ -463,6 +468,67 @@
       const note = prompt('Anulować voucher? Klient nie będzie mógł go wykorzystać. Powód (opcjonalnie):', '');
       if (note === null) return;
       act('cancel_voucher', { p_voucher: id, p_note: note }, 'Voucher anulowany');
+    });
+  }
+
+  // ---------- sprzedaż voucherów online (Stripe) ----------
+
+  async function showShop(refresh) {
+    main.innerHTML = '<button class="btn btn--sm btn--ghost" id="back">← Vouchery</button><h1>Sprzedaż online</h1><div id="shop"><div class="spinner"></div></div>';
+    $('#back').addEventListener('click', () => go('vouchers'));
+    let st;
+    try { st = refresh ? await W.fn('stripe-connect', { action: 'status', business_id: S.biz.id }) : await rpc('voucher_shop_settings', { p_business: S.biz.id }); }
+    catch (e) { $('#shop').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
+    const shopUrl = cardUrl(S.biz.slug).replace('?l=', '?kup=');
+    const offers = st.offers.length ? st.offers : [{ kind: 'amount', value: 100 }, { kind: 'amount', value: 200 }];
+    const row = (o) => '<div class="box" data-row style="gap:8px"><div class="row"><select name="kind" style="flex:1"><option value="amount"' + (o.kind === 'amount' ? ' selected' : '') + '>Na kwotę</option><option value="service"' + (o.kind === 'service' ? ' selected' : '') + '>Na usługę</option></select>' +
+      '<input name="value" type="number" min="2" step="1" value="' + esc(o.value || '') + '" placeholder="cena zł" aria-label="Cena w złotych" style="width:96px"><button type="button" class="btn btn--sm btn--ghost" data-del aria-label="Usuń ofertę">✕</button></div>' +
+      '<input name="title" type="text" maxlength="80" value="' + esc(o.title || '') + '" placeholder="Opis usługi, np. Strzyżenie z modelowaniem"' + (o.kind === 'service' ? '' : ' hidden') + '></div>';
+    $('#shop').innerHTML =
+      '<div class="box"><h2>1. Konto Stripe lokalu</h2>' +
+      (!st.allowed ? '<p class="small">Sprzedaż voucherów jest w planie Pro.</p>' :
+        st.ready ? '<p class="ok">Konto Stripe gotowe do przyjmowania płatności.</p><p class="small muted">Wypłaty, zwroty i potwierdzenia płatności ustawiasz w <a href="https://dashboard.stripe.com" target="_blank" rel="noopener">panelu Stripe</a>.</p>'
+        : '<p class="small">Pieniądze z voucherów trafiają prosto na konto Twojego lokalu w Stripe. Ty jesteś sprzedawcą, Stripe pobiera swoją prowizję od płatności. Założenie konta zajmuje kilka minut (dane firmy i rachunek bankowy).</p>' +
+          '<button class="btn btn--accent btn--block" id="onboard">' + (st.connected ? 'Dokończ zakładanie konta Stripe' : 'Połącz konto Stripe') + '</button>' +
+          (st.connected ? '<button class="btn btn--sm" id="check">Sprawdź stan konta</button>' : '')) + '</div>' +
+      '<form class="stack" id="shopForm"><div class="box"><h2>2. Oferta</h2><p class="small muted">Co klient może kupić. Cena to kwota do zapłaty; voucher kwotowy ma wartość równą cenie.</p><div class="stack" id="rows">' + offers.map(row).join('') + '</div>' +
+      '<button type="button" class="btn btn--sm" id="addRow">+ Dodaj ofertę</button></div>' +
+      '<div class="box"><h2>3. Warunki sprzedaży</h2><p class="small muted">Pokażą się kupującemu przed płatnością. Opisz np. zwroty i odstąpienie od umowy (zakup przez internet), ważność i sposób realizacji. Treść warto sprawdzić z księgowym lub prawnikiem.</p><textarea name="terms" maxlength="2000" rows="6">' + esc(st.terms || '') + '</textarea></div>' +
+      '<div class="box"><label class="check"><input type="checkbox" name="enabled"' + (st.enabled ? ' checked' : '') + (st.ready ? '' : ' disabled') + '><span><b>Sprzedaję vouchery online</b><br><span class="small muted">Na karcie klienta pojawi się przycisk „Kup voucher”.</span></span></label>' +
+      (st.live ? '<p class="small">Link do sklepu: <a href="' + esc(shopUrl) + '" target="_blank">' + esc(shopUrl) + '</a></p><button type="button" class="btn btn--sm" id="copyShop">Kopiuj link do sklepu</button>' : '') + '</div>' +
+      '<p class="err" id="err" role="alert"></p><button class="btn btn--accent btn--big btn--block">Zapisz</button></form>';
+
+    const ob = $('#onboard');
+    if (ob) ob.addEventListener('click', async () => {
+      ob.disabled = true;
+      try { const r = await W.fn('stripe-connect', { action: 'onboard', business_id: S.biz.id }); location.href = r.url; }
+      catch (e) { toast(e.message, true); ob.disabled = false; }
+    });
+    const ck = $('#check'); if (ck) ck.addEventListener('click', () => showShop(true));
+    const cs = $('#copyShop'); if (cs) cs.addEventListener('click', () => navigator.clipboard.writeText(shopUrl).then(() => toast('Link skopiowany')));
+    const rows = $('#rows');
+    const bindRows = () => $$('[data-row]', rows).forEach((r) => {
+      r.querySelector('[name=kind]').onchange = (e) => { r.querySelector('[name=title]').hidden = e.target.value !== 'service'; };
+      r.querySelector('[data-del]').onclick = () => r.parentNode.removeChild(r);
+    });
+    bindRows();
+    $('#addRow').addEventListener('click', () => {
+      if ($$('[data-row]', rows).length >= 8) return toast('Najwyżej 8 ofert.', true);
+      rows.insertAdjacentHTML('beforeend', row({ kind: 'amount', value: '' })); bindRows();
+    });
+    $('#shopForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = e.target;
+      const list = $$('[data-row]', rows).map((r) => {
+        const kind = r.querySelector('[name=kind]').value, value = +String(r.querySelector('[name=value]').value).replace(',', '.');
+        return kind === 'service' ? { kind, value, title: r.querySelector('[name=title]').value.trim() } : { kind, value };
+      }).filter((o) => o.value);
+      try {
+        await rpc('set_voucher_shop', { p_business: S.biz.id, p: { offers: list, enabled: f.enabled.checked, terms: f.terms.value } });
+        const b = (await rpc('my_businesses')).find((x) => x.business.id === S.biz.id);
+        if (b) { S.biz = b.business; S.info = b; }
+        toast('Zapisano'); showShop();
+      } catch (ex) { $('#err').textContent = ex.message; toast(ex.message, true); }
     });
   }
 
