@@ -199,5 +199,15 @@
       '<select name="month" aria-label="Miesiąc urodzin"><option value="">Miesiąc</option>' + MONTHS.map((x, i) => '<option value="' + (i + 1) + '"' + (i + 1 === m ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></div>';
   }
 
-  window.WW = { CFG, sb, esc, $, $$, plural, stampsWord, rpc, fn, onColor, applyTheme, initials, logoHtml, ICON, rewardsOf, stampGrid, progress, rewardsList, redeemedNow, fmtMoney, fmtShort, fmtBday, visitText, qrSvg, cardUrl, shareLink, toast, bdaySelects, fmtDate, VSTATE, voucherWhat, voucherLeft, voucherEventText, giftHtml, voucherUrl };
+  // Opcje w „Czego Ci brakuje?” (te same klucze w supabase/sugestie.sql)
+  const SUGGEST_TOPICS = [
+    ['vouchery_online', 'Sprzedaż voucherów online', 'Klient kupuje i płaci za voucher przez internet'],
+    ['portfel', 'Karta w Portfelu Google / Apple', 'Karta klienta zapisana w telefonie obok kart płatniczych'],
+    ['sms', 'SMS do klientów', 'Np. przypomnienie o nagrodzie albo życzenia urodzinowe'],
+    ['opinie', 'Prośba o opinię w Google', 'Po wizycie klient dostaje link do wystawienia opinii'],
+    ['rezerwacje', 'Zapisy na wizyty', 'Klient sam wybiera termin w kalendarzu'],
+    ['inne', 'Coś innego', 'Opisz poniżej'],
+  ];
+
+  window.WW = { SUGGEST_TOPICS, CFG, sb, esc, $, $$, plural, stampsWord, rpc, fn, onColor, applyTheme, initials, logoHtml, ICON, rewardsOf, stampGrid, progress, rewardsList, redeemedNow, fmtMoney, fmtShort, fmtBday, visitText, qrSvg, cardUrl, shareLink, toast, bdaySelects, fmtDate, VSTATE, voucherWhat, voucherLeft, voucherEventText, giftHtml, voucherUrl };
 })();
