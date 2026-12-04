@@ -6,7 +6,7 @@
 <title>WartoWracać · elektroniczne karty lojalnościowe dla firm</title>
 <meta name="description" content="Elektroniczna karta stałego klienta dla salonu, fryzjera, bistro i restauracji. Pieczątki w telefonie klienta, bez drukowania kartoników. 30 dni za darmo.">
 <meta name="theme-color" content="#14110F">
-<meta property="og:title" content="WartoWracać – karta stałego klienta w telefonie">
+<meta property="og:title" content="WartoWracać: karta stałego klienta w telefonie">
 <meta property="og:description" content="Pieczątki i nagrody w telefonie klienta. Bez instalowania aplikacji, bez kartoników. 30 dni za darmo.">
 <link rel="icon" type="image/svg+xml" href="img/icon.svg">
 <link rel="alternate icon" type="image/png" href="img/icon-192.png">
@@ -107,7 +107,24 @@ footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; g
 footer a { text-decoration: none; margin-left: 18px; }
 footer a:hover { color: #fff; }
 
+.cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 36px; }
+.steps { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 14px; counter-reset: s; }
+.steps li { display: flex; gap: 12px; align-items: flex-start; counter-increment: s; }
+.steps li::before { content: counter(s); flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: var(--gold); display: grid; place-items: center; font-weight: 800; font-size: .9rem; }
+.steps b { display: block; }
+.steps span { color: var(--muted); }
+.who { font-size: .8rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--gold-d); }
+.shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 36px; }
+.shot figure { margin: 0; }
+.shot img { width: 100%; max-width: 300px; display: block; margin: 0 auto; border-radius: 22px; border: 1px solid var(--line); box-shadow: 0 14px 34px rgba(20,17,15,.12); }
+.shot h3 { font-size: 1.1rem; margin: 18px 0 6px; }
+.shot p { color: var(--muted); }
+.shot .tag { display: inline-block; margin-left: 6px; font-size: .72rem; font-weight: 800; background: var(--ink); color: var(--gold); border-radius: 999px; padding: 2px 8px; vertical-align: middle; }
+.callout { margin-top: 28px; background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--gold); border-radius: 14px; padding: 18px 20px; max-width: 820px; }
+.callout p { color: var(--muted); margin-top: 6px; }
+
 @media (max-width: 860px) {
+  .cols2, .shots { grid-template-columns: 1fr; }
   .hero { grid-template-columns: 1fr; gap: 40px; padding-top: 16px; }
   .grid3, .plans, .feat { grid-template-columns: 1fr; }
   section { padding: 56px 0; }
@@ -124,6 +141,8 @@ footer a:hover { color: #fff; }
     <nav class="nav">
       <a class="logo" href="#"><img src="img/logo.svg" alt=""><span>Warto<span style="color:var(--gold)">Wracać</span></span></a>
       <div style="display:flex;gap:22px;align-items:center">
+        <a class="small hide-m" href="#jak">Jak działa</a>
+        <a class="small hide-m" href="#funkcje">Funkcje</a>
         <a class="small hide-m" href="#cennik">Cennik</a>
         <a class="small hide-m" href="#pytania">Pytania</a>
         <a class="small" href="panel.html">Zaloguj się</a>
@@ -156,14 +175,48 @@ footer a:hover { color: #fff; }
   </div>
 </header>
 
-<section>
+<section id="jak">
   <div class="wrap">
-    <div class="kicker">Jak to działa</div>
-    <h2>Trzy kroki i program lojalnościowy działa</h2>
-    <div class="grid3">
-      <div class="box"><div class="num">1</div><h3>Ustawiasz kartę</h3><p>Logo, kolory, liczba pieczątek i nagrody, np. −20% po 5 wizytach i gratis po 10. Pieczątka za wizytę albo za każde wydane 50 zł.</p></div>
-      <div class="box"><div class="num">2</div><h3>Klient skanuje plakat</h3><p>Drukujesz gotowy plakat z kodem QR. Klient wpisuje imię i telefon, a karta od razu jest w jego telefonie.</p></div>
-      <div class="box"><div class="num">3</div><h3>Dodajesz pieczątki</h3><p>Skanujesz kod klienta telefonem albo klikasz „+1” na liście. Karta klienta odświeża się sama, a nagrodę widzi od razu.</p></div>
+    <div class="kicker">Co to jest</div>
+    <h2>Elektroniczna karta stałego klienta, tak jak kartonik z pieczątkami, tylko w telefonie</h2>
+    <p class="sub">WartoWracać zastępuje papierowe karty lojalnościowe. Klient ma kartę w telefonie i nie musi niczego instalować. Ty masz panel w przeglądarce, w którym dodajesz pieczątki, widzisz klientów i ustawiasz nagrody. Nie potrzebujesz kalendarza, systemu rezerwacji ani kasy fiskalnej z integracją: karta działa obok tego, czego już używasz.</p>
+    <div class="cols2">
+      <div class="box">
+        <div class="who">Dla Ciebie (lokal)</div>
+        <ol class="steps">
+          <li><div><b>Zakładasz konto i ustawiasz kartę</b><span>Logo, kolory, liczba pieczątek i nagrody, np. −20% po 5 wizytach i gratis po 10. Pieczątka za wizytę albo za każde wydane 50 zł.</span></div></li>
+          <li><div><b>Drukujesz plakat z kodem QR</b><span>Gotowy plakat generuje się w panelu. Stawiasz go przy kasie albo na ladzie.</span></div></li>
+          <li><div><b>Dodajesz pieczątki</b><span>Skanujesz kod z telefonu klienta albo klikasz „+1” przy jego nazwisku na liście.</span></div></li>
+          <li><div><b>Wydajesz nagrodę</b><span>Gdy klient dojdzie do nagrody, widzisz to w panelu i na jego karcie, więc nikt nie musi liczyć pieczątek.</span></div></li>
+        </ol>
+      </div>
+      <div class="box">
+        <div class="who">Dla Twojego klienta</div>
+        <ol class="steps">
+          <li><div><b>Skanuje kod QR aparatem</b><span>Wpisuje imię i telefon. Po około 20 sekundach karta jest w jego telefonie.</span></div></li>
+          <li><div><b>Pokazuje kod przy kasie</b><span>Na karcie jest kod QR i krótki kod do podania obsłudze. Pieczątka pojawia się od razu.</span></div></li>
+          <li><div><b>Widzi, ile zostało do nagrody</b><span>Karta odświeża się sama i podpowiada, ile wizyt brakuje. Może ją dodać do ekranu głównego jak aplikację.</span></div></li>
+          <li><div><b>Odbiera nagrodę</b><span>Rabat albo gratis, który ustawiłeś. Nie musi pamiętać o kartoniku, wystarczy telefon.</span></div></li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="funkcje" style="padding-top:0">
+  <div class="wrap">
+    <div class="kicker">Jak to wygląda</div>
+    <h2>Prawdziwe ekrany z aplikacji</h2>
+    <div class="shots">
+      <div class="shot"><img src="img/zrzuty/karta-zaproszenie.jpg" alt="Karta klienta z pieczątkami i zaproszeniem od znajomej" loading="lazy" width="400" height="480">
+        <h3>Karta klienta i polecenia<span class="tag">Pro</span></h3>
+        <p>Tak klient widzi kartę. Każdy klient ma też własny link polecający: znajomy, który przyjdzie z tego linku, dostaje prezent na start, a polecający bonusowe pieczątki po pierwszej wizycie znajomego.</p></div>
+      <div class="shot"><img src="img/zrzuty/panel-pieczatka.jpg" alt="Panel lokalu: karta klientki i przycisk dodania pieczątki" loading="lazy" width="400" height="640">
+        <h3>Panel lokalu</h3>
+        <p>Klient na ekranie, duży przycisk „+1 pieczątka” i historia wizyt. Panel działa na telefonie, tablecie i komputerze, każdy pracownik ma swój login.</p></div>
+      <div class="shot"><img src="img/zrzuty/voucher.jpg" alt="Voucher podarunkowy z kodem QR i pozostałą kwotą" loading="lazy" width="390" height="545">
+        <h3>Vouchery podarunkowe<span class="tag">Pro</span></h3>
+        <p>Sprzedajesz voucher w lokalu, a obdarowany dostaje go w telefonie z kodem QR. Obsługa skanuje kod i odlicza kwotę, resztę można wykorzystać następnym razem.</p></div>
     </div>
   </div>
 </section>
@@ -175,13 +228,17 @@ footer a:hover { color: #fff; }
     <div class="chips">
       <span class="chip">💅 Paznokcie i pedicure</span><span class="chip">✂️ Fryzjer i barber</span><span class="chip">🥪 Bistro i kawiarnia</span>
       <span class="chip">🍕 Pizzeria i restauracja</span><span class="chip">💆 Kosmetyka i masaż</span><span class="chip">🛍️ Mały sklep</span>
+      <span class="chip">🥐 Piekarnia i cukiernia</span><span class="chip">🚗 Myjnia i warsztat</span><span class="chip">🏋️ Siłownia i studio fitness</span><span class="chip">🐾 Groomer i sklep zoologiczny</span>
     </div>
+    <div class="callout"><b>Nie potrzebujesz systemu rezerwacji</b><p>WartoWracać to tylko karta lojalnościowa. Jeśli klienci umawiają się do Ciebie przez telefon, Messengera albo inny system, nic się nie zmienia. Jeśli w ogóle się nie umawiają, bo po prostu przychodzą, też działa.</p></div>
     <ul class="feat">
       <li><div><b>Bez aplikacji do pobrania</b><span>Karta otwiera się w przeglądarce. Klient może dodać ją do ekranu głównego jednym kliknięciem.</span></div></li>
       <li><div><b>Prezent urodzinowy</b><span>W dniu urodzin klient widzi na karcie Twój prezent, a Ty dostajesz powód, żeby go zaprosić.</span></div></li>
       <li><div><b>Dostęp dla pracowników</b><span>Każdy pracownik ma swój login. Ty decydujesz, kto może dodawać pieczątki.</span></div></li>
       <li><div><b>Klient bez smartfona? Żaden problem</b><span>Zakładasz mu kartę w panelu i wysyłasz link SMS-em albo szukasz go po numerze.</span></div></li>
       <li><div><b>Statystyki</b><span>Ilu masz stałych klientów, ile wizyt i nagród w miesiącu.</span></div></li>
+      <li><div><b>Mówisz, czego brakuje</b><span>W panelu jest przycisk „Czego Ci brakuje?”. Zgłoszenia czytam sam i od nich zależy, co powstanie następne.</span></div></li>
+      <li><div><b>Kilka lokali, jedno konto</b><span>W planie Pro przełączasz się między lokalami bez wylogowania.</span></div></li>
       <li><div><b>Dane bezpieczne w UE</b><span>Serwery w Unii Europejskiej, zgodnie z RODO. Każdy lokal widzi tylko swoich klientów.</span></div></li>
     </ul>
   </div>
@@ -216,10 +273,10 @@ footer a:hover { color: #fff; }
           <li>Do 5 lokali na jednym koncie</li>
           <li>Pierwszeństwo w pomocy</li>
           <li>Vouchery podarunkowe z kodem QR</li>
+          <li>Program poleceń</li>
         </ul>
         <p class="planned-h">Planowane, jeszcze niedostępne:</p>
         <ul class="planned">
-          <li class="soon">Program poleceń</li>
           <li class="soon">Karta w Portfelu Google i Apple</li>
         </ul>
         <a class="btn btn--gold" href="panel.html">Zacznij za darmo</a>
@@ -236,6 +293,7 @@ footer a:hover { color: #fff; }
     <div class="faq">
       <details><summary>Czy klient musi instalować aplikację?</summary><p>Nie. Karta otwiera się w przeglądarce telefonu po zeskanowaniu kodu QR. Klient może dodać ją do ekranu głównego, wtedy wygląda jak zwykła aplikacja.</p></details>
       <details><summary>Co jeśli klient zgubi telefon albo wyczyści przeglądarkę?</summary><p>Karta jest zapisana na serwerze, nie w telefonie. Znajdziesz klienta w panelu po numerze telefonu i wyślesz mu link do karty jeszcze raz.</p></details>
+      <details><summary>Czy muszę mieć kalendarz albo system rezerwacji?</summary><p>Nie. WartoWracać to sama karta lojalnościowa. Działa niezależnie od tego, jak klienci się do Ciebie umawiają, a także tam, gdzie nikt się nie umawia.</p></details>
       <details><summary>Ile czasu zajmuje uruchomienie?</summary><p>Około 10 minut: zakładasz konto, ustawiasz nagrody i kolory, drukujesz plakat. Jeśli wolisz, zrobię to za Ciebie.</p></details>
       <details><summary>Czy potrzebuję specjalnego sprzętu?</summary><p>Nie. Wystarczy telefon lub tablet, który już masz. Do skanowania kodów używasz aparatu w telefonie.</p></details>
       <details><summary>Co z RODO?</summary><p>Zbieramy tylko imię, telefon i opcjonalnie dzień urodzin. Dane są na serwerach w UE, a umowa powierzenia danych jest częścią <a href="regulamin.html">regulaminu</a>.</p></details>
