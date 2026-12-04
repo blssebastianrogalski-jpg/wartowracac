@@ -205,7 +205,6 @@
     ['portfel', 'Karta w Portfelu Google / Apple', 'Karta klienta zapisana w telefonie obok kart płatniczych'],
     ['sms', 'SMS do klientów', 'Np. przypomnienie o nagrodzie albo życzenia urodzinowe'],
     ['opinie', 'Prośba o opinię w Google', 'Po wizycie klient dostaje link do wystawienia opinii'],
-    ['rezerwacje', 'Zapisy na wizyty', 'Klient sam wybiera termin w kalendarzu'],
     ['inne', 'Coś innego', 'Opisz poniżej'],
   ];
 

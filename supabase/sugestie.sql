@@ -18,7 +18,7 @@ create table if not exists public.suggestions (
   status      text not null default 'new' check (status in ('new', 'read', 'done')),
   created_at  timestamptz not null default now(),
   check (message is null or char_length(message) between 1 and 1000),
-  check (topics <@ array['vouchery_online', 'portfel', 'sms', 'opinie', 'rezerwacje', 'inne']::text[])
+  check (topics <@ array['vouchery_online', 'portfel', 'sms', 'opinie', 'inne']::text[])
 );
 create index if not exists suggestions_business_idx on public.suggestions(business_id, created_at desc);
 create index if not exists suggestions_user_idx on public.suggestions(user_id, created_at desc);
@@ -47,7 +47,7 @@ declare
 begin
   perform public.member_check(p_business);
   if cardinality(t) = 0 and m is null then raise exception 'Zaznacz coś z listy albo napisz kilka słów.'; end if;
-  if not (t <@ array['vouchery_online', 'portfel', 'sms', 'opinie', 'rezerwacje', 'inne']::text[]) then raise exception 'Nieznana opcja.'; end if;
+  if not (t <@ array['vouchery_online', 'portfel', 'sms', 'opinie', 'inne']::text[]) then raise exception 'Nieznana opcja.'; end if;
   if m is not null and char_length(m) > 1000 then raise exception 'Wiadomość może mieć najwyżej 1000 znaków.'; end if;
   if (select count(*) from public.suggestions where user_id = auth.uid() and created_at > now() - interval '1 day') >= 10 then
     raise exception 'Dziękujemy! Na dziś wystarczy, kolejne zgłoszenia przyjmiemy jutro.';

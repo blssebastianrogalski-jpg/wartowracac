@@ -18,7 +18,7 @@ Osobna aplikacja dla wielu lokali. Nie ma nic wspólnego z bazą studia „Twoje
 5. Założyć swoje konto w panelu i nadać sobie administratora (polecenie na końcu `schema.sql`).
 
 ## Sugestie funkcji
-Panel lokalu → Więcej → „Czego Ci brakuje?”: właściciel lub pracownik zaznacza gotowe opcje (vouchery online, Portfel Google/Apple, SMS, opinie Google, zapisy na wizyty, coś innego) i może dopisać własne słowa. Zgłoszenia widać w `admin.html` pod listą lokali, razem z rankingiem: ile lokali chce danej funkcji. Status (nowe, przeczytane, zrobione) widzi też lokal przy swoim zgłoszeniu. Baza: `supabase/sugestie.sql` (wklej po `schema.sql`, tak jak polecenia). Listę opcji zmienia się w dwóch miejscach: `SUGGEST_TOPICS` w `js/core.js` i warunek w `sugestie.sql`.
+Panel lokalu → Więcej → „Czego Ci brakuje?”: właściciel lub pracownik zaznacza gotowe opcje (vouchery online, Portfel Google/Apple, SMS, opinie Google, coś innego) i może dopisać własne słowa. Zgłoszenia widać w `admin.html` pod listą lokali, razem z rankingiem: ile lokali chce danej funkcji. Status (nowe, przeczytane, zrobione) widzi też lokal przy swoim zgłoszeniu. Baza: `supabase/sugestie.sql` (wklej po `schema.sql`, tak jak polecenia). Listę opcji zmienia się w dwóch miejscach: `SUGGEST_TOPICS` w `js/core.js` i warunek w `sugestie.sql`.
 
 ## Vouchery
 - Etap 1 (działa po uruchomieniu `schema.sql`): lokal wydaje vouchery w panelu (zakładka Vouchery), sprzedaje je u siebie, a obsługa realizuje je skanem kodu.
