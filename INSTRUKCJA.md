@@ -41,3 +41,5 @@ Osobna aplikacja dla wielu lokali. Nie ma nic wspólnego z bazą studia „Twoje
    Metody płatności (BLIK, karta, Przelewy24) lokal włącza w swoim panelu Stripe.
 
 Uwaga: kupujący dostaje link do vouchera na stronie po płatności (i może go zapisać). Wysyłki vouchera e-mailem na razie nie ma; lokal znajdzie voucher w panelu po e-mailu kupującego i wyśle link ponownie.
+
+Kolejność skryptów SQL: najpierw `schema.sql`, a po nim zawsze `polecenia.sql` (gdy jest w repozytorium), bo `schema.sql` na końcu odbiera uprawnienia do funkcji, które `polecenia.sql` nadaje ponownie.
