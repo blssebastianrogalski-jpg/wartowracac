@@ -126,6 +126,39 @@
 
   function cardUrl(slug) { return (CFG.BASE_URL || location.origin + location.pathname.replace(/[^/]*$/, '')) + '?l=' + encodeURIComponent(slug); }
 
+  // ---------- vouchery ----------
+  function fmtDate(iso) { const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number); return d + ' ' + MONTHS[m - 1] + ' ' + y; }
+  const VSTATE = { active: 'Aktywny', used: 'Wykorzystany', expired: 'Po terminie', cancelled: 'Anulowany' };
+  // Co jest na voucherze: kwota albo usługa (z wartością, jeśli podana)
+  function voucherWhat(v) { return v.kind === 'amount' ? fmtMoney(v.value) : v.title; }
+  function voucherLeft(v) {
+    if (v.state !== 'active') return VSTATE[v.state] || v.state;
+    if (v.kind === 'amount') return Number(v.balance) < Number(v.value) ? 'Zostało ' + fmtMoney(v.balance) + ' z ' + fmtMoney(v.value) : 'Do wykorzystania: ' + fmtMoney(v.balance);
+    return 'Do wykorzystania';
+  }
+  function voucherEventText(e) {
+    if (e.kind === 'issued') return 'Wydany' + (e.amount ? ' na ' + fmtMoney(e.amount) : '');
+    if (e.kind === 'redeem') return 'Wykorzystany' + (e.amount ? ': ' + fmtMoney(e.amount) : '') + (e.note ? ' (' + e.note + ')' : '');
+    if (e.kind === 'undo') return 'Cofnięto wykorzystanie' + (e.amount ? ' ' + fmtMoney(e.amount) : '');
+    if (e.kind === 'cancel') return 'Anulowany' + (e.note ? ' (' + e.note + ')' : '');
+    if (e.kind === 'extend') return 'Przedłużona ważność ' + (e.note || '');
+    return e.kind;
+  }
+  // Voucher w kolorach lokalu, z kodem QR. Ten sam widok u klienta, w panelu i na wydruku.
+  function giftHtml(b, v) {
+    const off = v.state !== 'active';
+    return '<div class="gift printable' + (off ? ' is-off' : '') + '">' +
+      '<div class="lcard__top">' + logoHtml(b, 'lcard__logo') + '<div class="grow"><div class="lcard__name">' + esc(b.name) + '</div><div class="lcard__who">Voucher podarunkowy</div></div></div>' +
+      '<div class="gift__what">' + esc(voucherWhat(v)) + '</div>' +
+      (v.kind === 'service' && v.value ? '<div class="gift__sub">o wartości ' + esc(fmtMoney(v.value)) + '</div>' : '') +
+      (v.recipient ? '<div class="gift__for">dla: <b>' + esc(v.recipient) + '</b></div>' : '') +
+      (v.message ? '<div class="gift__msg">„' + esc(v.message) + '”</div>' : '') +
+      '<div class="gift__code"><div class="qr">' + qrSvg(v.code) + '</div><div class="code">' + esc(v.code) + '</div></div>' +
+      '<div class="gift__foot"><span>' + esc(voucherLeft(v)) + '</span><span>ważny do ' + esc(fmtDate(v.valid_until)) + '</span></div>' +
+      '</div>';
+  }
+  function voucherUrl(token) { return (CFG.BASE_URL || location.origin + location.pathname.replace(/[^/]*$/, '')) + '?v=' + encodeURIComponent(token); }
+
   let toastTimer;
   function toast(msg, isErr) {
     let el = document.querySelector('.toast');
@@ -143,5 +176,5 @@
       '<select name="month" aria-label="Miesiąc urodzin"><option value="">Miesiąc</option>' + MONTHS.map((x, i) => '<option value="' + (i + 1) + '"' + (i + 1 === m ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></div>';
   }
 
-  window.WW = { CFG, sb, esc, $, $$, plural, stampsWord, rpc, onColor, applyTheme, initials, logoHtml, ICON, rewardsOf, stampGrid, progress, rewardsList, redeemedNow, fmtMoney, fmtShort, fmtBday, visitText, qrSvg, cardUrl, toast, bdaySelects };
+  window.WW = { CFG, sb, esc, $, $$, plural, stampsWord, rpc, onColor, applyTheme, initials, logoHtml, ICON, rewardsOf, stampGrid, progress, rewardsList, redeemedNow, fmtMoney, fmtShort, fmtBday, visitText, qrSvg, cardUrl, toast, bdaySelects, fmtDate, VSTATE, voucherWhat, voucherLeft, voucherEventText, giftHtml, voucherUrl };
 })();

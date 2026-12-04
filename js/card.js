@@ -1,6 +1,6 @@
-// Karta klienta: dołączenie do programu lokalu i podgląd pieczątek.
+// Karta klienta: dołączenie do programu lokalu, podgląd pieczątek i voucher podarunkowy (?v=).
 (function () {
-  const { rpc, esc, $, $$, applyTheme, logoHtml, ICON, stampGrid, progress, rewardsList, redeemedNow, qrSvg, fmtShort, visitText, bdaySelects, toast } = window.WW;
+  const { rpc, esc, $, $$, applyTheme, logoHtml, ICON, stampGrid, progress, rewardsList, redeemedNow, qrSvg, fmtShort, visitText, bdaySelects, toast, giftHtml, voucherEventText, fmtDate, cardUrl } = window.WW;
   const main = $('#main');
   const STORE = 'ww.cards';   // { slug: token }
   const LAST = 'ww.last';
@@ -17,8 +17,13 @@
 
   async function start() {
     const q = new URLSearchParams(location.search);
-    const token = q.get('t'), slug = (q.get('l') || '').toLowerCase();
+    const token = q.get('t'), slug = (q.get('l') || '').toLowerCase(), vtoken = q.get('v');
     try {
+      if (vtoken) {
+        const res = await rpc('get_my_voucher', { p_token: vtoken });
+        if (!res) return message('Nie znaleziono vouchera', 'Link jest nieaktualny. Poproś lokal o nowy.');
+        return showVoucher(res, vtoken);
+      }
       if (token) {
         const res = await rpc('get_my_card', { p_token: token });
         if (!res) return message('Nie znaleziono karty', 'Link jest nieaktualny. Poproś obsługę lokalu o nowy.');
@@ -135,6 +140,31 @@
     if (prev != null && card.stamps > prev) toast('Nowa pieczątka! 🎉');
     clearInterval(poll);
     poll = setInterval(refresh, 15000);
+  }
+
+  // Voucher podarunkowy: link otwiera go obdarowany, pokazuje kod w lokalu
+  function showVoucher(res, vtoken) {
+    const { voucher: v, business: b } = res;
+    current = null;
+    applyTheme(b);
+    document.title = 'Voucher · ' + b.name;
+    const hasCard = !!store.all()[b.slug];
+    main.innerHTML =
+      giftHtml(b, v) +
+      '<div class="box"><h3>Jak wykorzystać</h3><p class="small">' + (v.state === 'active'
+        ? 'Pokaż ten kod w lokalu ' + esc(b.name) + '. Obsługa zeskanuje go i odliczy ' + (v.kind === 'amount' ? 'kwotę zakupu. Resztę wykorzystasz następnym razem, do ' + esc(fmtDate(v.valid_until)) + '.' : 'usługę z vouchera.') +
+          ' Voucher nie jest rezerwacją: termin ustal bezpośrednio z lokalem.'
+        : v.state === 'expired' ? 'Termin ważności minął. Jeśli to pomyłka, skontaktuj się z lokalem.' : 'Ten voucher nie jest już aktywny.') + '</p>' +
+      '<div class="row"><button class="btn btn--sm" id="print">Drukuj</button>' + (b.phone ? '<a class="btn btn--sm" href="tel:' + esc(b.phone.replace(/\s/g, '')) + '">Zadzwoń do lokalu</a>' : '') + '</div></div>' +
+      (v.events.some((e) => e.kind === 'redeem') ? '<details class="box"><summary><b>Historia</b></summary><div class="stack small">' + v.events.map((e) => '<div class="row row--between"><span>' + esc(voucherEventText(e)) + '</span><span class="muted">' + fmtShort(e.created_at) + '</span></div>').join('') + '</div></details>' : '') +
+      (b.active && !hasCard ? '<div class="box"><h3>Wracasz do ' + esc(b.name) + '?</h3><p class="small">Załóż darmową kartę stałego klienta i zbieraj pieczątki.</p><a class="btn btn--accent" href="' + esc(cardUrl(b.slug)) + '">Załóż kartę</a></div>' : '') +
+      footer();
+    $('#print').addEventListener('click', () => window.print());
+    clearInterval(poll);
+    poll = setInterval(async () => {
+      if (document.hidden) return;
+      try { const r = await rpc('get_my_voucher', { p_token: vtoken }); if (r && JSON.stringify(r.voucher) !== JSON.stringify(v)) showVoucher(r, vtoken); } catch (e) { /* spróbujemy za chwilę */ }
+    }, 15000);
   }
 
   async function refresh() {
