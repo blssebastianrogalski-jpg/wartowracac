@@ -115,6 +115,7 @@
     if (v.kind === 'reward') return 'Nagroda: ' + v.label;
     if (v.kind === 'new_card') return 'Nowa karta';
     if (v.kind === 'birthday') return 'Prezent urodzinowy: ' + v.label;
+    if (v.kind === 'referral') return '+' + stampsWord(v.stamps) + ' za polecenie' + (v.label && v.label !== 'Polecenie' ? ' (' + v.label.replace(/^[^:]*:\s*/, '') + ')' : '');
     return v.kind;
   }
 
@@ -122,6 +123,15 @@
     const qr = window.qrcode(0, 'M');
     qr.addData(text); qr.make();
     return qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+  }
+
+  // Udostępnianie: systemowe okno telefonu albo kopiowanie do schowka
+  async function shareLink(url, text) {
+    if (navigator.share) {
+      try { await navigator.share({ text: text, url: url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(text + ' ' + url); toast('Link skopiowany. Wklej go znajomemu.'); }
+    catch (e) { window.prompt('Skopiuj link:', url); }
   }
 
   function cardUrl(slug) { return (CFG.BASE_URL || location.origin + location.pathname.replace(/[^/]*$/, '')) + '?l=' + encodeURIComponent(slug); }
@@ -143,5 +153,5 @@
       '<select name="month" aria-label="Miesiąc urodzin"><option value="">Miesiąc</option>' + MONTHS.map((x, i) => '<option value="' + (i + 1) + '"' + (i + 1 === m ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></div>';
   }
 
-  window.WW = { CFG, sb, esc, $, $$, plural, stampsWord, rpc, onColor, applyTheme, initials, logoHtml, ICON, rewardsOf, stampGrid, progress, rewardsList, redeemedNow, fmtMoney, fmtShort, fmtBday, visitText, qrSvg, cardUrl, toast, bdaySelects };
+  window.WW = { CFG, sb, esc, $, $$, plural, stampsWord, rpc, onColor, applyTheme, initials, logoHtml, ICON, rewardsOf, stampGrid, progress, rewardsList, redeemedNow, fmtMoney, fmtShort, fmtBday, visitText, qrSvg, cardUrl, shareLink, toast, bdaySelects };
 })();

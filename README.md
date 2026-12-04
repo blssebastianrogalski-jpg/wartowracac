@@ -6,5 +6,6 @@ Elektroniczne karty lojalnościowe dla firm: salony beauty, fryzjerzy, paznokcie
 - `panel.html` – panel lokalu (pieczątki, klienci, nagrody, ustawienia, zespół)
 - `admin.html` – administracja usługi
 - `supabase/schema.sql` – baza danych (Supabase)
+- `supabase/polecenia.sql` – program poleceń (plan Pro), uruchamiany po `schema.sql`
 
 Szczegóły uruchomienia: `INSTRUKCJA.md`.
