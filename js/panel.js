@@ -177,6 +177,7 @@
     if (view === 'voucher') return showVoucher(arg);
     if (view === 'newVoucher') return showNewVoucher();
     if (view === 'shop') return showShop(arg);
+    if (view === 'suggest') return showSuggest();
   }
   nav.addEventListener('click', (e) => { const b = e.target.closest('button[data-go]'); if (b) go(b.dataset.go); });
 
@@ -784,6 +785,7 @@
       '<div class="list">' +
       '<button class="item" data-go2="poster"><div class="grow"><div class="item__name">Plakat z kodem QR</div><div class="item__sub">Do wydruku przy kasie i link do karty</div></div></button>' +
       '<button class="item" data-go2="referrals"><div class="grow"><div class="item__name">Program poleceń</div><div class="item__sub">Kto kogo polecił i czy już był</div></div></button>' +
+      '<button class="item" data-go2="suggest"><div class="grow"><div class="item__name">Czego Ci brakuje?</div><div class="item__sub">Zaproponuj funkcję. Czytamy każde zgłoszenie</div></div></button>' +
       '<button class="item" data-go2="team"><div class="grow"><div class="item__name">Zespół</div><div class="item__sub">Konta pracowników</div></div></button>' +
       '<button class="item" id="addBiz"><div class="grow"><div class="item__name">Dodaj kolejny lokal</div></div></button>' +
       (S.list.length > 1 ? '<button class="item" id="sw"><div class="grow"><div class="item__name">Zmień lokal</div></div></button>' : '') +
@@ -837,6 +839,41 @@
     if (add) add.addEventListener('submit', async (e) => {
       e.preventDefault();
       try { render(await rpc('add_staff', { p_business: S.biz.id, p_email: e.target.email.value })); e.target.reset(); toast('Pracownik dodany'); } catch (ex) { toast(ex.message, true); }
+    });
+  }
+
+  // ---------- sugestie funkcji ----------
+
+  const SUG_STATUS = { new: 'wysłane', read: 'przeczytane', done: 'zrobione' };
+  const sugLabel = (k) => (W.SUGGEST_TOPICS.find((t) => t[0] === k) || [k, k])[1];
+
+  async function showSuggest() {
+    main.innerHTML = '<button class="btn btn--sm btn--ghost" id="back">← Więcej</button><h1>Czego Ci brakuje?</h1>' +
+      '<p class="muted">Zaznacz, co by Ci się przydało, albo napisz własnymi słowami. Na tej podstawie decydujemy, co dodać w pierwszej kolejności.</p>' +
+      '<form class="box stack" id="sug">' +
+      W.SUGGEST_TOPICS.map((t) => '<label class="check"><input type="checkbox" name="t" value="' + t[0] + '"><span><b>' + esc(t[1]) + '</b><br><span class="small muted">' + esc(t[2]) + '</span></span></label>').join('') +
+      '<label>Twoja propozycja lub uwagi (opcjonalnie)<textarea name="msg" maxlength="1000" rows="4" placeholder="Np. czego używasz dziś zamiast tego, co jest niewygodne"></textarea></label>' +
+      '<p class="err" id="sugErr" role="alert"></p><button class="btn btn--accent btn--big btn--block">Wyślij</button></form>' +
+      '<div id="mine"></div>';
+    $('#back').addEventListener('click', () => go('more'));
+    const renderMine = (rows) => {
+      const box = $('#mine'); if (!box) return;
+      box.innerHTML = rows.length ? '<h3>Twoje zgłoszenia</h3><div class="list">' + rows.map((r) => '<div class="item"><div class="grow"><div class="item__name">' +
+        esc(r.topics.map(sugLabel).join(', ') || 'Własna propozycja') + '</div>' + (r.message ? '<div class="item__sub">' + esc(r.message) + '</div>' : '') +
+        '<div class="item__sub">' + fmtShort(r.created_at) + '</div></div><span class="tag' + (r.status === 'new' ? '' : ' tag--accent') + '">' + SUG_STATUS[r.status] + '</span></div>').join('') + '</div>' : '';
+    };
+    rpc('suggest_mine', { p_business: S.biz.id }).then(renderMine).catch(() => {});
+    $('#sug').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = e.target, btn = f.querySelector('button');
+      const topics = $$('[name=t]:checked', f).map((x) => x.value);
+      if (!topics.length && !f.msg.value.trim()) { $('#sugErr').textContent = 'Zaznacz coś z listy albo napisz kilka słów.'; return; }
+      btn.disabled = true; $('#sugErr').textContent = '';
+      try {
+        renderMine(await rpc('suggest_submit', { p_business: S.biz.id, p_topics: topics, p_message: f.msg.value }));
+        f.reset(); toast('Dziękujemy! Zgłoszenie wysłane');
+      } catch (ex) { $('#sugErr').textContent = ex.message; }
+      btn.disabled = false;
     });
   }
 
