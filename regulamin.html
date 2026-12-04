@@ -14,23 +14,27 @@
 <main class="app">
 <h1>Regulamin</h1>
 <div class="box doc">
-<p><small>Obowiązuje od 27 października 2026 r.</small></p>
+<p><small>Wersja z 4 grudnia 2026 r. (dodano program poleceń i sprzedaż voucherów online). Poprzednia wersja obowiązywała od 27 października 2026 r.</small></p>
 
 <h2>1. Kto świadczy usługę</h2>
 <p>Usługę WartoWracać (elektroniczne karty lojalnościowe) świadczy Sebastian Rogalski, ul. Bolesławska 104, 32-310 Klucze, prowadzący działalność nierejestrowaną na podstawie art. 5 ustawy Prawo przedsiębiorców, kontakt: <a href="mailto:kontakt@wartowracac.pl">kontakt@wartowracac.pl</a> („Usługodawca”).</p>
 
 <h2>2. Pojęcia</h2>
 <ul>
-<li><b>Lokal</b> – firma lub osoba prowadząca działalność, która zakłada konto w panelu i prowadzi program lojalnościowy dla swoich klientów.</li>
-<li><b>Pracownik</b> – osoba, którą Lokal dodał do swojego konta w panelu.</li>
-<li><b>Klient</b> – osoba, która ma kartę lojalnościową Lokalu.</li>
-<li><b>Panel</b> – część aplikacji pod adresem app.wartowracac.pl/panel.html, z której korzysta Lokal.</li>
-<li><b>Karta</b> – elektroniczna karta Klienta otwierana w przeglądarce telefonu.</li>
+<li><b>Lokal</b>: firma lub osoba prowadząca działalność, która zakłada konto w panelu i prowadzi program lojalnościowy dla swoich klientów.</li>
+<li><b>Pracownik</b>: osoba, którą Lokal dodał do swojego konta w panelu.</li>
+<li><b>Klient</b>: osoba, która ma kartę lojalnościową Lokalu.</li>
+<li><b>Panel</b>: część aplikacji pod adresem app.wartowracac.pl/panel.html, z której korzysta Lokal.</li>
+<li><b>Karta</b>: elektroniczna karta Klienta otwierana w przeglądarce telefonu.</li>
+<li><b>Polecający</b>: Klient, który udostępnia swój link polecający. <b>Nowy Klient z polecenia</b>: osoba, która założyła Kartę przez taki link albo którą Lokal przypisał do Polecającego.</li>
+<li><b>Voucher</b>: elektroniczny bon podarunkowy Lokalu na kwotę albo na opisaną usługę, z kodem i datą ważności.</li>
+<li><b>Kupujący</b>: osoba, która kupuje Voucher. <b>Obdarowany</b>: osoba, której Kupujący przekazuje Voucher.</li>
+<li><b>Stripe</b>: zewnętrzny operator płatności, przez którego Lokal może przyjmować płatności za Vouchery online.</li>
 </ul>
 
 <h2>3. Co daje usługa</h2>
-<p>Lokal może: ustawić wygląd karty, zasady zbierania pieczątek i nagrody, zapisywać Klientów, dodawać pieczątki (ręcznie lub przez kod QR), wydawać nagrody, dodawać Pracowników i oglądać statystyki. Klient widzi swoją Kartę, liczbę pieczątek i dostępne nagrody.</p>
-<p>Nagrody, rabaty i zasady programu ustala wyłącznie Lokal i to Lokal odpowiada za ich wydanie. Usługodawca dostarcza tylko narzędzie.</p>
+<p>Lokal może: ustawić wygląd karty, zasady zbierania pieczątek i nagrody, zapisywać Klientów, dodawać pieczątki (ręcznie lub przez kod QR), wydawać nagrody, dodawać Pracowników i oglądać statystyki. W planie Pro (oraz w okresie próbnym) Lokal może też prowadzić program poleceń (pkt 8b) oraz wydawać i sprzedawać Vouchery (pkt 8a). Klient widzi swoją Kartę, liczbę pieczątek i dostępne nagrody.</p>
+<p>Nagrody, rabaty, zasady programu, nagrody za polecenia oraz oferta Voucherów to decyzje Lokalu i to Lokal odpowiada za ich wydanie lub wykonanie. Usługodawca dostarcza tylko narzędzie.</p>
 
 <h2>4. Konto Lokalu</h2>
 <ol>
@@ -57,9 +61,10 @@
 <h2>7. Powierzenie przetwarzania danych</h2>
 <p>Akceptując regulamin, Lokal (administrator) powierza Usługodawcy (podmiot przetwarzający) przetwarzanie danych swoich Klientów na zasadach art. 28 RODO:</p>
 <ol>
-<li>Zakres: imię, numer telefonu, dzień i miesiąc urodzin (jeśli podane), historia pieczątek i nagród, a przy voucherach imię obdarowanego, imię i telefon kupującego, dedykacja oraz historia wykorzystania. Cel: prowadzenie programu lojalnościowego Lokalu. Czas: do usunięcia danych przez Lokal lub zakończenia umowy.</li>
+<li>Zakres: imię, numer telefonu, dzień i miesiąc urodzin (jeśli podane), historia pieczątek i nagród, informacja, kto kogo polecił, i nagrody za polecenia, a przy Voucherach imię Obdarowanego, imię, e-mail i telefon Kupującego, dedykacja, stan i historia wykorzystania oraz identyfikator i status płatności w Stripe (bez danych karty płatniczej). Cel: prowadzenie programu lojalnościowego Lokalu, programu poleceń i obsługa Voucherów. Czas: do usunięcia danych przez Lokal lub zakończenia umowy.</li>
 <li>Usługodawca przetwarza dane tylko na udokumentowane polecenie Lokalu (polecenie stanowi korzystanie z Panelu), zapewnia poufność, stosuje odpowiednie zabezpieczenia i pomaga Lokalowi w realizacji praw Klientów.</li>
 <li>Lokal zgadza się na korzystanie z dalszych podmiotów przetwarzających wymienionych w <a href="prywatnosc.html">polityce prywatności</a>. O planowanej zmianie Usługodawca poinformuje e-mailem, a Lokal może się sprzeciwić i wypowiedzieć umowę.</li>
+<li>Stripe nie jest dalszym podmiotem przetwarzającym Usługodawcy. Lokal, który włącza sprzedaż online, zawiera umowę ze Stripe bezpośrednio i na jej podstawie Stripe przetwarza dane płatności.</li>
 <li>Usługodawca zgłasza Lokalowi naruszenie ochrony danych bez zbędnej zwłoki, nie później niż w 48 godzin od jego wykrycia.</li>
 <li>Po zakończeniu umowy Usługodawca usuwa dane w ciągu 30 dni, chyba że Lokal wcześniej poprosi o ich eksport.</li>
 <li>Lokal może przeprowadzić audyt w formie pisemnych pytań, na które Usługodawca odpowie w ciągu 14 dni.</li>
@@ -69,21 +74,41 @@
 <ol>
 <li>Klient zapisuje się do programu Lokalu przez link lub kod QR albo Lokal zapisuje go w Panelu. Karta jest bezpłatna dla Klienta.</li>
 <li>Karta jest zapamiętywana w przeglądarce telefonu. Po wyczyszczeniu danych przeglądarki można ją odzyskać przez link od Lokalu.</li>
-<li>W sprawie pieczątek i nagród Klient kontaktuje się z Lokalem. W sprawie swoich danych może pisać do Lokalu lub na kontakt@wartowracac.pl.</li>
+<li>W sprawie pieczątek, nagród, poleceń i Voucherów Klient kontaktuje się z Lokalem. W sprawie swoich danych może pisać do Lokalu lub na kontakt@wartowracac.pl.</li>
 </ol>
 
 <h2>8a. Vouchery</h2>
-<ul>
-<li>Lokal może wydawać w Panelu vouchery podarunkowe: na kwotę albo na opisaną usługę. Voucher ma kod i datę ważności ustaloną przez Lokal.</li>
-<li>Sprzedawcą vouchera jest Lokal. Usługodawca nie przyjmuje pieniędzy za vouchery, nie jest stroną umowy między Lokalem a kupującym i nie odpowiada za wykonanie usługi z vouchera.</li>
-<li>Jeśli Lokal włączy sprzedaż online, płatność obsługuje Stripe na konto Stripe Lokalu, założone i prowadzone przez Lokal na warunkach Stripe. Lokal ustala ofertę i warunki sprzedaży, które kupujący akceptuje przed płatnością.</li>
-<li>Lokal odpowiada za dokumentowanie sprzedaży (paragon, faktura), rozliczenie podatków, warunki zwrotu oraz realizację voucherów zgodnie z prawem.</li>
+<ol>
+<li>Lokal może wydawać w Panelu Vouchery: na kwotę (można je wykorzystywać w częściach, do wyczerpania salda) albo na opisaną usługę (jednorazowe). Voucher ma kod i datę ważności. Domyślna ważność to 12 miesięcy od wydania, Lokal może ją zmienić w ustawieniach.</li>
+<li>Voucher działa na okaziciela: kto pokaże w Lokalu jego kod lub link, ten może go wykorzystać. Kupujący i Obdarowany powinni chronić link jak gotówkę. Voucher nie jest rezerwacją, termin usługi ustala się z Lokalem.</li>
+<li>Sprzedawcą Vouchera jest zawsze Lokal. Usługodawca nie przyjmuje pieniędzy za Vouchery, nie jest stroną umowy między Lokalem a Kupującym i nie odpowiada za wykonanie usługi z Vouchera ani za zwrot pieniędzy.</li>
 <li>Vouchery wydane przed wstrzymaniem konta Lokalu można nadal realizować w Panelu.</li>
-</ul>
+</ol>
+<p><b>Sprzedaż Voucherów online.</b></p>
+<ol>
+<li>Lokal może włączyć sklep z Voucherami po połączeniu własnego konta Stripe. Konto zakłada i prowadzi Lokal na warunkach Stripe, a płatności trafiają bezpośrednio na to konto. Opłaty Stripe ponosi Lokal według cennika Stripe. Usługodawca nie pobiera prowizji od sprzedaży Voucherów, chyba że aktualny cennik usługi stanowi inaczej.</li>
+<li>Sprzedaż online jest umową zawieraną na odległość między Lokalem a Kupującym. Lokal ustala ofertę i wpisuje w Panelu warunki sprzedaży, które Kupujący akceptuje przed płatnością. Panel podpowiada wzór warunków, który Lokal musi uzupełnić i sprawdzić.</li>
+<li>Lokal odpowiada za spełnienie obowiązków sprzedawcy wobec konsumentów, w szczególności za: podanie przed zakupem swoich danych (nazwa, adres, kontakt), ceny i sposobu realizacji Vouchera; poinformowanie o prawie odstąpienia od umowy w ciągu 14 dni i o sposobie jego wykonania; przyjmowanie oświadczeń o odstąpieniu i reklamacji; zwrot pieniędzy w terminie; potwierdzenie zawarcia umowy Kupującemu.</li>
+<li>Zwrot płatności Lokal wykonuje w swoim panelu Stripe. Pełny zwrot automatycznie anuluje Voucher w aplikacji.</li>
+<li>Po płatności Kupujący widzi Voucher na stronie i dostaje do niego link. Aplikacja nie wysyła jeszcze Vouchera ani potwierdzenia zakupu e-mailem. Potwierdzenie płatności może wysłać Stripe, jeśli Lokal włączy to w swoim panelu Stripe.</li>
+<li>Lokal odpowiada za dokumentowanie sprzedaży (paragon, faktura) i rozliczenie podatków.</li>
+</ol>
+
+<h2>8b. Program poleceń</h2>
+<ol>
+<li>Lokal może włączyć program poleceń w ustawieniach Panelu (plan Pro lub okres próbny) i ustala nagrody: od 0 do 3 pieczątek dla Polecającego, od 0 do 3 pieczątek dla Nowego Klienta z polecenia oraz opcjonalny prezent opisany przez Lokal.</li>
+<li>Polecający udostępnia swój link sam, wybranym osobom. Usługodawca nie zbiera od Polecającego danych osób, którym przekazuje link. Polecający nie powinien rozsyłać linku osobom, które sobie tego nie życzą.</li>
+<li>Polecenie dotyczy tylko osób, które nie mają jeszcze Karty w danym Lokalu. Przy zapisie z linku polecającego podanie numeru telefonu jest obowiązkowe, aby można było to sprawdzić.</li>
+<li>Nagrody przyznaje się dopiero po pierwszej pieczątce Nowego Klienta z polecenia, czyli po jego pierwszej wizycie w Lokalu. Jeśli Karta Polecającego jest w tym czasie pełna, pieczątki bonusowe czekają i dopisują się do kolejnej Karty.</li>
+<li>Jedna Karta może dostać nagrody za najwyżej 5 poleceń w ciągu 30 dni. Kolejne polecenia w tym okresie zapisują się, ale bez pieczątek bonusowych dla obu stron.</li>
+<li>Polecający widzi imię Nowego Klienta z polecenia w historii swojej Karty, a Nowy Klient widzi imię Polecającego.</li>
+<li>W razie nadużyć, na przykład zakładania fikcyjnych Kart, Lokal może odmówić wydania nagrody. Lokal może też w każdej chwili wyłączyć program. Pieczątki przyznane wcześniej pozostają na Kartach, a polecenia, w których pierwsza wizyta nastąpi po wyłączeniu programu, nie dają pieczątek bonusowych.</li>
+</ol>
 
 <h2>9. Dostępność i odpowiedzialność</h2>
 <ol>
 <li>Usługodawca dba o ciągłe działanie usługi, ale mogą zdarzyć się przerwy techniczne. O planowanych dłuższych przerwach informuje z wyprzedzeniem.</li>
+<li>Usługodawca nie odpowiada za działanie Stripe ani za decyzje Stripe dotyczące konta Lokalu (np. weryfikację, blokadę lub wstrzymanie wypłat).</li>
 <li>Wobec Lokali odpowiedzialność Usługodawcy jest ograniczona do kwoty opłat zapłaconych przez Lokal za ostatnie 3 miesiące i nie obejmuje utraconych korzyści. Ograniczenie nie dotyczy szkody wyrządzonej umyślnie.</li>
 </ol>
 
