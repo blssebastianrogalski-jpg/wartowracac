@@ -9,6 +9,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Moja karta">
+<script>
+  // Wejście na samo wartowracac.pl (bez linku z QR i bez zapisanych kart) pokazuje stronę produktu.
+  (function () { try { if (!location.search && Object.keys(JSON.parse(localStorage.getItem('ww.cards')) || {}).length === 0) location.replace('oferta.html'); } catch (e) { if (!location.search) location.replace('oferta.html'); } })();
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="img/icon.svg">
 <link rel="alternate icon" type="image/png" href="img/icon-192.png">

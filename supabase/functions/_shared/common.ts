@@ -49,7 +49,7 @@ export async function stripe(method: string, path: string, params?: Record<strin
 
 // Adres aplikacji (karta i panel). Domyślnie z nagłówka Origin, jeśli jest na liście dozwolonych.
 export function appUrl(req: Request) {
-  const allowed = (Deno.env.get("APP_URLS") || "https://app.wartowracac.pl/").split(",").map((s) => s.trim().replace(/\/?$/, "/"));
+  const allowed = (Deno.env.get("APP_URLS") || "https://wartowracac.pl/").split(",").map((s) => s.trim().replace(/\/?$/, "/"));
   const origin = req.headers.get("origin");
   const hit = origin && allowed.find((u) => u.startsWith(origin + "/"));
   return hit || allowed[0];
