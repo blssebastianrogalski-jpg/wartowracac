@@ -21,13 +21,296 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap">
 <link rel="stylesheet" href="css/style.css">
+<style>
+.ww-pwa-dock {
+  max-width: 520px;
+  margin: 16px auto 32px;
+  padding: 0 16px;
+}
+.ww-pwa-card {
+  background: #14110F;
+  color: #fff;
+  border: 1px solid #2E2925;
+  border-radius: 18px;
+  padding: 16px;
+  box-shadow: 0 14px 32px rgba(20, 17, 15, .14);
+  display: grid;
+  gap: 12px;
+}
+.ww-pwa-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ww-pwa-title {
+  font-weight: 800;
+  font-size: .95rem;
+  line-height: 1.25;
+}
+.ww-pwa-sub {
+  color: rgba(255, 255, 255, .74);
+  font-size: .82rem;
+  line-height: 1.4;
+  margin-top: 3px;
+}
+.ww-pwa-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ww-pwa-btn {
+  appearance: none;
+  border: none;
+  border-radius: 11px;
+  padding: 10px 14px;
+  font-family: inherit;
+  font-weight: 800;
+  font-size: .84rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: opacity .15s ease, transform .12s ease;
+}
+.ww-pwa-btn:active { transform: scale(.98); }
+.ww-pwa-btn--gold {
+  background: #E0B354;
+  color: #1A1407;
+}
+.ww-pwa-btn--ghost {
+  background: #221E1A;
+  color: #fff;
+  border: 1px solid #3A342E;
+}
+.ww-pwa-btn[disabled] {
+  opacity: .55;
+  cursor: default;
+}
+.ww-pwa-ios-tip {
+  background: rgba(224, 179, 84, .12);
+  border: 1px solid rgba(224, 179, 84, .35);
+  color: #F6E2B0;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: .8rem;
+  line-height: 1.45;
+  display: none;
+}
+.ww-pwa-ios-tip.is-open { display: block; }
+.ww-pwa-msg {
+  font-size: .8rem;
+  color: #E0B354;
+  font-weight: 700;
+  min-height: 1.1em;
+}
+</style>
 </head>
 <body>
 <main class="app" id="main"><div class="spinner" aria-label="Ładowanie"></div></main>
+
+<aside class="ww-pwa-dock" id="wwPwaDock" aria-label="Aplikacja na ekran główny i powiadomienia">
+  <div class="ww-pwa-card">
+    <div class="ww-pwa-head">
+      <div>
+        <div class="ww-pwa-title">Karta jako aplikacja i powiadomienia</div>
+        <div class="ww-pwa-sub" id="wwPwaDesc">Dodaj na ekran główny telefonu i włącz przypomnienia o pieczątkach oraz nagrodach.</div>
+      </div>
+    </div>
+
+    <div class="ww-pwa-actions">
+      <button type="button" class="ww-pwa-btn ww-pwa-btn--gold" id="wwInstallBtn" hidden>Dodaj na ekran główny</button>
+      <button type="button" class="ww-pwa-btn ww-pwa-btn--ghost" id="wwIosBtn" hidden>Jak dodać na iPhone</button>
+      <button type="button" class="ww-pwa-btn ww-pwa-btn--ghost" id="wwPushBtn">Włącz powiadomienia</button>
+    </div>
+
+    <div class="ww-pwa-ios-tip" id="wwIosTip">
+      W przeglądarce Safari na iPhonie: kliknij ikonę <b>Udostępnij</b> (kwadrat ze strzałką), wybierz <b>„Do ekranu początkowego”</b>, a potem otwórz kartę z ikony na ekranie — wtedy działają też powiadomienia.
+    </div>
+
+    <div class="ww-pwa-msg" id="wwPwaMsg" role="status" aria-live="polite"></div>
+  </div>
+</aside>
+
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="js/core.js"></script>
 <script src="js/card.js"></script>
+<script>
+(function () {
+  var VAPID_PUBLIC_KEY = (window.WW_CONFIG && window.WW_CONFIG.vapidPublicKey) || '';
+
+  var installBtn = document.getElementById('wwInstallBtn');
+  var iosBtn = document.getElementById('wwIosBtn');
+  var iosTip = document.getElementById('wwIosTip');
+  var pushBtn = document.getElementById('wwPushBtn');
+  var msgEl = document.getElementById('wwPwaMsg');
+  var descEl = document.getElementById('wwPwaDesc');
+
+  var deferredPrompt = null;
+  var swRegistration = null;
+
+  var ua = navigator.userAgent || '';
+  var isIos = /iphone|ipad|ipod/i.test(ua);
+  var isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+  function setMsg(text) {
+    if (msgEl) msgEl.textContent = text || '';
+  }
+
+  function urlBase64ToUint8Array(base64String) {
+    var padding = '='.repeat((4 - base64String.length % 4) % 4);
+    var base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    var rawData = window.atob(base64);
+    var outputArray = new Uint8Array(rawData.length);
+    for (var i = 0; i < rawData.length; ++i) {
+      outputArray[i] = rawData.charCodeAt(i);
+    }
+    return outputArray;
+  }
+
+  function getActiveCardContext() {
+    var params = new URLSearchParams(location.search);
+    var cardId = params.get('id') || params.get('card') || params.get('karta') || '';
+    try {
+      var saved = JSON.parse(localStorage.getItem('ww.cards') || '{}');
+      var keys = Object.keys(saved || {});
+      if (!cardId && keys.length > 0) cardId = keys[0];
+      return { cardId: cardId || null, savedCard: (cardId && saved[cardId]) || null };
+    } catch (e) {
+      return { cardId: cardId || null, savedCard: null };
+    }
+  }
+
+  function persistPushSubscription(subJson) {
+    try {
+      var ctx = getActiveCardContext();
+      var record = {
+        subscription: subJson,
+        cardId: ctx.cardId,
+        updatedAt: new Date().toISOString()
+      };
+      localStorage.setItem('ww.pushSubscription', JSON.stringify(record));
+    } catch (e) {}
+
+    // Jeśli w config.js ustawisz endpoint webhooka (np. Supabase Edge Function), wyśle subskrypcję automatycznie
+    var endpoint = window.WW_CONFIG && window.WW_CONFIG.pushSubscribeUrl;
+    if (endpoint) {
+      var ctx2 = getActiveCardContext();
+      fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          card_id: ctx2.cardId,
+          subscription: subJson
+        })
+      }).catch(function () {});
+    }
+  }
+
+  function refreshPushUi() {
+    if (!pushBtn) return;
+    if (!('Notification' in window) || !('serviceWorker' in navigator)) {
+      pushBtn.disabled = true;
+      pushBtn.textContent = 'Powiadomienia nieobsługiwane';
+      return;
+    }
+    if (Notification.permission === 'granted') {
+      pushBtn.disabled = true;
+      pushBtn.textContent = 'Powiadomienia aktywne ✓';
+    } else if (Notification.permission === 'denied') {
+      pushBtn.disabled = true;
+      pushBtn.textContent = 'Powiadomienia zablokowane w przeglądarce';
+      setMsg('Odblokuj powiadomienia w ustawieniach strony w przeglądarce.');
+    } else {
+      pushBtn.disabled = false;
+      pushBtn.textContent = 'Włącz powiadomienia';
+    }
+  }
+
+  if (isStandalone) {
+    if (descEl) descEl.textContent = 'Karta jest już dodana jako aplikacja na ekranie telefonu.';
+    if (installBtn) installBtn.hidden = true;
+    if (iosBtn) iosBtn.hidden = true;
+  } else if (isIos) {
+    if (iosBtn) iosBtn.hidden = false;
+  }
+
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (!isStandalone && installBtn) {
+      installBtn.hidden = false;
+    }
+  });
+
+  if (installBtn) {
+    installBtn.addEventListener('click', function () {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(function (choice) {
+        if (choice.outcome === 'accepted') {
+          setMsg('Dodano skrót karty na ekran główny.');
+          installBtn.hidden = true;
+        }
+        deferredPrompt = null;
+      });
+    });
+  }
+
+  if (iosBtn && iosTip) {
+    iosBtn.addEventListener('click', function () {
+      iosTip.classList.toggle('is-open');
+    });
+  }
+
+  if (pushBtn) {
+    pushBtn.addEventListener('click', function () {
+      if (!('Notification' in window)) return;
+      setMsg('');
+      Notification.requestPermission().then(function (permission) {
+        refreshPushUi();
+        if (permission !== 'granted') {
+          if (permission === 'denied') setMsg('Zgoda odrzucona. Możesz ją zmienić w ustawieniach przeglądarki.');
+          return;
+        }
+
+        if (swRegistration && swRegistration.pushManager && VAPID_PUBLIC_KEY) {
+          swRegistration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+          }).then(function (sub) {
+            persistPushSubscription(sub.toJSON ? sub.toJSON() : sub);
+            setMsg('Powiadomienia zostały włączone na tym urządzeniu.');
+          }).catch(function () {
+            setMsg('Zgoda zapisana. Aby odbierać powiadomienia z serwera, uzupełnij klucz VAPID w config.js.');
+          });
+        } else {
+          persistPushSubscription({ grantedOnly: true });
+          if (!VAPID_PUBLIC_KEY) {
+            setMsg('Zgoda zapisana lokalnie. Dodaj vapidPublicKey w config.js, aby podpiąć wysyłkę z panelu.');
+          } else {
+            setMsg('Powiadomienia włączone.');
+          }
+        }
+      });
+    });
+  }
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').then(function (reg) {
+        swRegistration = reg;
+        refreshPushUi();
+      }).catch(function () {
+        refreshPushUi();
+      });
+    });
+  } else {
+    refreshPushUi();
+  }
+})();
+</script>
 </body>
 </html>
