@@ -1,8 +1,9 @@
-// Karta klienta: dołączenie do programu lokalu, podgląd pieczątek i voucher podarunkowy (?v=).
+// Karta klienta: dołączenie do programu lokalu, podgląd pieczątek, push i voucher podarunkowy (?v=).
 (function () {
   const { rpc, fn, esc, fmtMoney, $, $$, applyTheme, logoHtml, ICON, stampGrid, progress, rewardsList, redeemedNow, qrSvg, fmtShort, visitText, bdaySelects, toast, giftHtml, voucherEventText, fmtDate, cardUrl, stampsWord, shareLink, CFG } = window.WW;
   const main = $('#main');
   const STORE = 'ww.cards';   // { slug: token }
+  const VSTORE = 'ww.vouchers';
   const LAST = 'ww.last';
 
   const store = {
@@ -10,6 +11,15 @@
     set(slug, token) { const a = store.all(); a[slug] = token; try { localStorage.setItem(STORE, JSON.stringify(a)); localStorage.setItem(LAST, slug); } catch (e) {} },
     remove(slug) { const a = store.all(); delete a[slug]; try { localStorage.setItem(STORE, JSON.stringify(a)); } catch (e) {} },
     last() { try { return localStorage.getItem(LAST); } catch (e) { return null; } }
+  };
+
+  const vstore = {
+    all() { try { return JSON.parse(localStorage.getItem(VSTORE)) || []; } catch (e) { return []; } },
+    add(token) {
+      if (!token) return;
+      const a = vstore.all();
+      if (!a.includes(token)) { a.push(token); try { localStorage.setItem(VSTORE, JSON.stringify(a)); } catch (e) {} }
+    }
   };
 
   let current = null; // { card, business }
@@ -26,6 +36,12 @@
 
   function getCardToken(b, card) {
     return (card && card.token) || store.all()[b.slug] || null;
+  }
+
+  async function getPushSubscription() {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return null;
+    const reg = await navigator.serviceWorker.ready;
+    return reg.pushManager.getSubscription();
   }
 
   async function syncPushSubscription(b, card, interactive) {
@@ -75,10 +91,22 @@
     return true;
   }
 
+  async function disablePushSubscription(b, card) {
+    const cardToken = getCardToken(b, card);
+    const sub = await getPushSubscription();
+    const endpoint = sub && sub.endpoint;
+    if (sub) {
+      await sub.unsubscribe().catch(() => {});
+    }
+    if (endpoint && cardToken) {
+      await rpc('remove_push_subscription', { p_card_token: cardToken, p_endpoint: endpoint }).catch(() => {});
+    }
+  }
+
   async function start() {
     const q = new URLSearchParams(location.search);
     const token = q.get('t'), slug = (q.get('l') || '').toLowerCase(), vtoken = q.get('v');
-    const ref = (q.get('p') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12); // kod polecającego z linku
+    const ref = (q.get('p') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
     try {
       if (q.get('kup')) {
         const res = await rpc('get_voucher_shop', { p_slug: q.get('kup') });
@@ -89,6 +117,7 @@
       if (vtoken) {
         const res = await rpc('get_my_voucher', { p_token: vtoken });
         if (!res) return message('Nie znaleziono vouchera', 'Link jest nieaktualny. Poproś lokal o nowy.');
+        vstore.add(vtoken);
         return showVoucher(res, vtoken);
       }
       if (token) {
@@ -128,22 +157,34 @@
     main.innerHTML = '<div class="box center" style="margin-top:20vh"><h1>' + esc(head) + '</h1><p class="muted">' + esc(sub) + '</p></div>';
   }
 
-  // Lista kart z różnych lokali (albo ekran powitalny)
+  // Lista kart z różnych lokali (oraz zapisanych voucherów)
   async function showList() {
     const slugs = Object.keys(store.all());
+    const savedVouchers = vstore.all();
     if (!slugs.length) {
       main.innerHTML = '<div class="stack" style="margin-top:12vh"><h1>Twoje karty stałego klienta</h1>' +
         '<p class="muted">Zeskanuj kod QR w lokalu, który korzysta z WartoWracać, a jego karta pojawi się tutaj.</p></div>' + footer();
       return;
     }
-    main.innerHTML = '<h1>Twoje karty</h1><div class="list" id="cards"><div class="spinner"></div></div>' + footer();
+    main.innerHTML = '<h1>Twoje karty</h1><div class="list" id="cards"><div class="spinner"></div></div>' +
+      (savedVouchers.length ? '<h2>Zapisane vouchery</h2><div class="list" id="savedVouchers"><div class="spinner"></div></div>' : '') + footer();
     const rows = await Promise.all(slugs.map((s) => rpc('get_my_card', { p_token: store.all()[s] }).catch(() => null)));
     $('#cards').innerHTML = rows.filter(Boolean).map((r) =>
       '<a class="item" href="?l=' + esc(r.business.slug) + '">' + logoHtml(r.business, 'item__av') +
       '<div class="grow"><div class="item__name">' + esc(r.business.name) + '</div><div class="item__sub">' + r.card.stamps + ' z ' + r.business.stamps_goal + ' pieczątek</div></div></a>').join('') || '<p class="item muted">Brak kart.</p>';
+
+    if (savedVouchers.length && $('#savedVouchers')) {
+      const vrows = await Promise.all(savedVouchers.map((vt) => rpc('get_my_voucher', { p_token: vt }).then((d) => d ? { d, vt } : null).catch(() => null)));
+      const validV = vrows.filter(Boolean);
+      $('#savedVouchers').innerHTML = validV.length
+        ? validV.map(({ d, vt }) => '<a class="item" href="?v=' + esc(encodeURIComponent(vt)) + '">' + logoHtml(d.business, 'item__av') +
+            '<div class="grow"><div class="item__name">' + esc(d.voucher.kind === 'amount' ? fmtMoney(d.voucher.balance) : d.voucher.title) + '</div>' +
+            '<div class="item__sub">' + esc(d.business.name) + ' · do ' + esc(fmtDate(d.voucher.valid_until)) + '</div></div></a>').join('')
+        : '<p class="item muted">Brak zapisanych voucherów.</p>';
+    }
   }
 
-  // Formularz dołączenia do programu (z linku polecającego: zaproszenie i obowiązkowy telefon)
+  // Formularz dołączenia do programu
   async function showJoin(b, ref) {
     const inv = ref && b.active ? await rpc('ref_info', { p_slug: b.slug, p_code: ref }).catch(() => null) : null;
     applyTheme(b);
@@ -185,15 +226,20 @@
     });
   }
 
-  function pushBox(b, card) {
+  function pushBox(b, card, hasSub) {
     if (!CFG || !CFG.VAPID_PUBLIC_KEY || !('PushManager' in window) || !('Notification' in window)) return '';
-    const active = Notification.permission === 'granted';
+    const active = Notification.permission === 'granted' && hasSub;
     return '<div class="box"><h3>Powiadomienia z lokalu</h3>' +
-      '<p class="small muted">' + (active ? 'Powiadomienia są aktywne — poinformujemy Cię o nowościach, promocjach i pieczątkach.' : 'Włącz powiadomienia, aby otrzymywać przypomnienia i oferty od ' + esc(b.name) + '.') + '</p>' +
-      '<button class="btn ' + (active ? '' : 'btn--accent') + ' btn--block" type="button" id="pushBtn">' + (active ? 'Powiadomienia aktywne ✓' : 'Włącz powiadomienia') + '</button></div>';
+      '<p class="small muted">' + (active
+        ? 'Powiadomienia są aktywne na tym urządzeniu — dostaniesz info o nowościach, promocjach i nagrodach.'
+        : 'Włącz powiadomienia, aby otrzymywać przypomnienia i oferty od ' + esc(b.name) + '.') + '</p>' +
+      '<div class="row">' +
+      '<button class="btn ' + (active ? '' : 'btn--accent') + ' btn--block" type="button" id="pushBtn">' + (active ? 'Powiadomienia aktywne ✓' : 'Włącz powiadomienia') + '</button>' +
+      (active ? '<button class="btn btn--sm btn--ghost" type="button" id="pushOff">Wyłącz</button>' : '') +
+      '</div></div>';
   }
 
-  function showCard(res, fresh) {
+  async function showCard(res, fresh) {
     const prev = current && current.card.id === res.card.id ? current.card.stamps : null;
     current = res;
     const { card, business: b } = res;
@@ -202,6 +248,8 @@
     const p = progress(b, card.stamps);
     const others = Object.keys(store.all()).filter((s) => s !== b.slug);
     const bdayNow = b.bday_reward && card.bday_today && card.birthday_used_year !== new Date().getFullYear();
+    const existingSub = await getPushSubscription().catch(() => null);
+    const hasSub = Boolean(existingSub);
     const links = [
       b.voucher_shop && ['Kup voucher', '?kup=' + encodeURIComponent(b.slug), ICON.gift.replace('class="stamp__gift" ', '')],
       b.booking_url && ['Umów wizytę', b.booking_url, ICON.calendar],
@@ -222,7 +270,7 @@
       '<div class="box"><h3 class="center">Pokaż ten kod przy kasie</h3><div class="qr">' + qrSvg(card.code) + '</div><div class="code">' + esc(card.code) + '</div></div>' +
       '<div id="refBox"></div>' +
       '<div class="box"><h3>Nagrody</h3>' + rewardsList(b, card, redeemedNow(card)) + '</div>' +
-      pushBox(b, card) +
+      pushBox(b, card, hasSub) +
       (links.length ? '<div class="links">' + links.map((l) => '<a class="link-tile" href="' + esc(l[1]) + '" target="_blank" rel="noopener">' + l[2] + esc(l[0]) + '</a>').join('') + '</div>' : '') +
       installBox() +
       (card.visits.length ? '<details class="box"><summary><b>Historia</b></summary><div class="stack small">' + card.visits.map((v) => '<div class="row row--between"><span>' + esc(visitText(v)) + '</span><span class="muted">' + fmtShort(v.created_at) + '</span></div>').join('') + '</div></details>' : '') +
@@ -230,25 +278,43 @@
 
     const all = $('#all');
     if (all) all.addEventListener('click', (e) => { e.preventDefault(); try { localStorage.removeItem(LAST); } catch (x) {} history.pushState(null, '', './'); showList(); });
+
     const pushBtn = $('#pushBtn');
     if (pushBtn) {
-      if (Notification.permission === 'granted') syncPushSubscription(b, card, false).catch(() => {});
+      if (Notification.permission === 'granted' && hasSub) {
+        syncPushSubscription(b, card, false).catch(() => {});
+      }
       pushBtn.addEventListener('click', async () => {
         pushBtn.disabled = true;
         try {
           const ok = await syncPushSubscription(b, card, true);
           if (ok) {
-            pushBtn.textContent = 'Powiadomienia aktywne ✓';
-            pushBtn.classList.remove('btn--accent');
             toast('Powiadomienia włączone');
+            showCard(res);
           }
         } catch (ex) {
           toast(ex.message || 'Nie udało się zapisać powiadomień.', true);
         } finally {
-          pushBtn.disabled = false;
+          if ($('#pushBtn')) $('#pushBtn').disabled = false;
         }
       });
     }
+
+    const pushOff = $('#pushOff');
+    if (pushOff) {
+      pushOff.addEventListener('click', async () => {
+        pushOff.disabled = true;
+        try {
+          await disablePushSubscription(b, card);
+          toast('Powiadomienia wyłączone na tym urządzeniu');
+          showCard(res);
+        } catch (ex) {
+          toast(ex.message || 'Nie udało się wyłączyć powiadomień.', true);
+          pushOff.disabled = false;
+        }
+      });
+    }
+
     bindInstall();
     if (prev != null && card.stamps > prev) toast(card.visits[0] && card.visits[0].kind === 'referral' ? 'Pieczątka za polecenie! Dziękujemy 🎉' : 'Nowa pieczątka! 🎉');
     loadRef(res);
@@ -258,9 +324,8 @@
 
   // ---------- program poleceń ----------
 
-  const stampsAcc = (n) => stampsWord(n).replace(/ka$/, 'kę'); // „dostaniesz 1 pieczątkę”
+  const stampsAcc = (n) => stampsWord(n).replace(/ka$/, 'kę');
 
-  // Co dostaje nowa osoba z polecenia, np. „+1 pieczątkę i −10% na pierwszą wizytę”
   function friendGets(r) {
     const parts = [];
     if (r.friend_stamps) parts.push('+' + stampsAcc(r.friend_stamps));
@@ -280,7 +345,7 @@
     if (!box) return;
     const { card, business: b } = res;
     let r;
-    try { r = await rpc('ref_my', { p_token: card.token || store.all()[b.slug] }); } catch (e) { return; } // baza bez programu poleceń
+    try { r = await rpc('ref_my', { p_token: card.token || store.all()[b.slug] }); } catch (e) { return; }
     if (!r || !$('#refBox') || !current || current.card.id !== card.id) return;
     let html = '';
     if (r.gift_open && r.gift) {
@@ -306,7 +371,6 @@
     });
   }
 
-  // Sklep z voucherami lokalu (płatność Stripe na konto lokalu)
   function showShop(res) {
     const { business: b, offers, terms } = res;
     current = null; clearInterval(poll);
@@ -349,7 +413,6 @@
     });
   }
 
-  // Powrót ze Stripe: czekamy na potwierdzenie płatności i pokazujemy voucher
   async function showOrder(otoken, tries) {
     tries = tries || 0;
     let o;
@@ -357,7 +420,7 @@
     if (!o) return message('Nie znaleziono zamówienia', 'Jeśli zapłaciłeś, skontaktuj się z lokalem.');
     applyTheme(o.business);
     if (o.status === 'paid' && o.voucher_token) {
-      try { const a = JSON.parse(localStorage.getItem('ww.vouchers') || '[]'); if (!a.includes(o.voucher_token)) { a.push(o.voucher_token); localStorage.setItem('ww.vouchers', JSON.stringify(a)); } } catch (e) {}
+      vstore.add(o.voucher_token);
       location.replace('?v=' + encodeURIComponent(o.voucher_token) + '&nowy=1');
       return;
     }
@@ -367,9 +430,9 @@
     setTimeout(() => showOrder(otoken, tries + 1), tries > 40 ? 15000 : 3000);
   }
 
-  // Voucher podarunkowy: link otwiera go obdarowany, pokazuje kod w lokalu
   function showVoucher(res, vtoken) {
     const { voucher: v, business: b } = res;
+    vstore.add(vtoken);
     current = null;
     applyTheme(b);
     document.title = 'Voucher · ' + b.name;
@@ -408,7 +471,6 @@
   }
   document.addEventListener('visibilitychange', refresh);
 
-  // Podpowiedź „dodaj do ekranu głównego”
   let deferred;
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; const b = $('#installBtn'); if (b) b.hidden = false; });
   const standalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
