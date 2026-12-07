@@ -6,7 +6,7 @@
   const VAPID_PUBLIC_KEY = (WW.CFG && WW.CFG.VAPID_PUBLIC_KEY) || '';
 
   function urlBase64ToUint8Array(base64String) {
-    const padding = '='.repeat((4 - base64String.length % 4) % 4);
+    const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
     const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
     const rawData = window.atob(base64);
     const outputArray = new Uint8Array(rawData.length);
@@ -19,14 +19,19 @@
   function findCardToken() {
     const params = new URLSearchParams(location.search);
     const fromUrl = params.get('t') || params.get('token');
-    if (fromUrl) return fromUrl.trim();
+    if (fromUrl) return String(fromUrl).trim();
 
     try {
       const saved = JSON.parse(localStorage.getItem('ww.cards') || '{}');
-      const keys = Object.keys(saved || {});
-      for (const k of keys) {
+      const lastSlug = localStorage.getItem('ww.last');
+      const orderedKeys = lastSlug && saved[lastSlug]
+        ? [lastSlug, ...Object.keys(saved).filter((k) => k !== lastSlug)]
+        : Object.keys(saved || {});
+
+      for (const k of orderedKeys) {
         const item = saved[k];
-        if (item && typeof item === 'object' && item.token) return String(item.token);
+        if (typeof item === 'string' && item.trim()) return item.trim();
+        if (item && typeof item === 'object' && item.token) return String(item.token).trim();
       }
     } catch (e) {}
     return '';
@@ -35,30 +40,36 @@
   async function subscribeClientPush(swReg) {
     if (!('Notification' in window) || !('serviceWorker' in navigator)) {
       WW.toast('Ta przeglądarka nie obsługuje powiadomień.', true);
-      return;
+      return false;
     }
 
-    const permission = await Notification.requestPermission();
+    let permission = Notification.permission;
+    if (permission === 'default') {
+      permission = await Notification.requestPermission();
+    }
     if (permission !== 'granted') {
       WW.toast('Powiadomienia nie zostały włączone.', true);
-      return;
+      return false;
     }
 
     const reg = swReg || await navigator.serviceWorker.ready;
     if (!reg.pushManager) {
       WW.toast('Brak obsługi Push w tym urządzeniu.', true);
-      return;
+      return false;
     }
 
     if (!VAPID_PUBLIC_KEY) {
       WW.toast('Zgoda zapisana. Dodaj VAPID_PUBLIC_KEY w config.js, aby odbierać wysyłki z lokalu.');
-      return;
+      return false;
     }
 
-    const sub = await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
-    });
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+      });
+    }
 
     const json = sub.toJSON ? sub.toJSON() : sub;
     const cardToken = findCardToken();
@@ -71,7 +82,12 @@
       }));
     } catch (e) {}
 
-    if (cardToken && json && json.endpoint && json.keys) {
+    if (!cardToken) {
+      WW.toast('Brak tokenu karty w przeglądarce — otwórz kartę z linku z tokenem.', true);
+      return false;
+    }
+
+    if (json && json.endpoint && json.keys && json.keys.p256dh && json.keys.auth) {
       await WW.rpc('save_push_subscription', {
         p_card_token: cardToken,
         p_endpoint: json.endpoint,
@@ -80,12 +96,12 @@
         p_user_agent: navigator.userAgent || null
       });
       WW.toast('Powiadomienia włączone dla Twojej karty.');
-    } else {
-      WW.toast('Powiadomienia włączone na tym urządzeniu.');
+      return true;
     }
+
+    return false;
   }
 
-  // Podpięcie przycisku w index.html, jeśli istnieje
   function initClientDock() {
     const pushBtn = document.getElementById('wwPushBtn');
     const installBtn = document.getElementById('wwInstallBtn');
@@ -113,6 +129,7 @@
         return;
       }
       if (Notification.permission === 'granted') {
+        pushBtn.disabled = false;
         pushBtn.textContent = 'Powiadomienia aktywne ✓';
       } else if (Notification.permission === 'denied') {
         pushBtn.disabled = true;
@@ -162,8 +179,8 @@
         pushBtn.disabled = true;
         setMsg('');
         try {
-          await subscribeClientPush(swReg);
-          setMsg('Powiadomienia są gotowe.');
+          const ok = await subscribeClientPush(swReg);
+          if (ok) setMsg('Powiadomienia są gotowe.');
         } catch (err) {
           setMsg(err.message || 'Nie udało się włączyć powiadomień.');
         } finally {
@@ -178,13 +195,15 @@
           swReg = await navigator.serviceWorker.register('./sw.js');
         } catch (e) {}
         refreshBtn();
+        if (Notification.permission === 'granted' && findCardToken()) {
+          subscribeClientPush(swReg).catch(() => {});
+        }
       });
     } else {
       refreshBtn();
     }
   }
 
-  // Wykrywanie aktywnego ID lokalu w panelu lokalu
   function detectPanelBusinessId() {
     if (window.WW_CURRENT_BUSINESS_ID) return window.WW_CURRENT_BUSINESS_ID;
     const elWithId = document.querySelector('[data-business-id]');
@@ -202,7 +221,6 @@
     return '';
   }
 
-  // Panel lokalu: wpięcie sekcji wysyłki powiadomień przy wejściu w zakładkę „Więcej”
   function ensurePanelNotifyBox() {
     const main = document.getElementById('main');
     if (!main || document.getElementById('wwPanelPushBox')) return;
