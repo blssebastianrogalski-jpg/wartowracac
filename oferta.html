@@ -66,157 +66,129 @@ section h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 800; max-width:
 .sub { color: var(--muted); margin-top: 12px; max-width: 44em; font-size: 1.05rem; }
 .box { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 24px; }
 
-/* Klikalne branże */
+/* Klikalne branże + podgląd 3 ekranów */
 .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
-.chip { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 10px 16px; font-weight: 700; font-size: .95rem; color: var(--text); cursor: pointer; font-family: inherit; transition: background .15s ease, color .15s ease, border-color .15s ease, transform .15s ease; }
-.chip:hover { border-color: var(--gold-d); transform: translateY(-1px); }
-.chip.is-active { background: var(--ink); color: #fff; border-color: var(--ink); }
-
-/* 3 pełne przykłady lokali z własnym stylem karty */
-.scenarios { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 24px; }
-.scenario {
+.chip {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 20px;
-  padding: 18px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 14px;
-}
-.scenario__meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-.scenario__tag { font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-.scenario__type { font-size: .7rem; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: var(--bg); color: var(--text); border: 1px solid var(--line); }
-.scenario h3 { font-size: 1.05rem; margin-bottom: 6px; }
-.scenario__need { color: var(--muted); font-size: .88rem; margin-bottom: 14px; }
-
-/* Karta przykładu — w pełni stylizowana pod wymyślony lokal */
-.sample-card {
-  position: relative;
-  border-radius: 18px;
-  overflow: hidden;
-  padding: 16px;
-  box-shadow: 0 12px 26px rgba(20, 17, 15, .14);
-}
-.sample-card__scene {
-  position: relative;
-  height: 68px;
-  margin: -16px -16px 14px;
-  overflow: hidden;
-  display: flex;
-  align-items: flex-end;
+  border-radius: 999px;
   padding: 10px 16px;
+  font-weight: 700;
+  font-size: .95rem;
+  color: var(--text);
+  cursor: pointer;
+  font-family: inherit;
+  transition: background .15s ease, color .15s ease, border-color .15s ease, transform .15s ease, box-shadow .15s ease;
 }
-.sample-card__scene svg {
-  position: absolute;
-  inset: 0;
+.chip:hover { border-color: var(--gold-d); transform: translateY(-1px); }
+.chip.is-active {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+  box-shadow: 0 8px 20px rgba(20,17,15,.16);
+}
+
+.showcase {
+  margin-top: 24px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 22px;
+  box-shadow: 0 14px 36px rgba(20,17,15,.06);
+}
+.showcase__media {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #F1EDE5;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--line);
+}
+.showcase__media img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: .55;
+  display: block;
+  transition: opacity .22s ease;
 }
-.sample-card__scene::after {
-  content: "";
+.showcase__media img.is-loading { opacity: .25; }
+.showcase__missing {
+  display: none;
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, var(--sc-bg) 8%, transparent 100%);
-}
-.sample-card__scene-caption {
-  position: relative;
-  z-index: 1;
-  font-size: .7rem;
-  font-weight: 800;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-  opacity: .92;
-}
-
-.sample-card__head {
-  display: flex;
+  padding: 24px;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
+  justify-content: center;
+  text-align: center;
+  color: var(--muted);
+  font-weight: 700;
+  font-size: .95rem;
 }
-.sample-card__logo {
-  width: 38px;
-  height: 38px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  font-weight: 800;
-  font-size: .9rem;
-  letter-spacing: -.02em;
-}
-.sample-card__brand b { display: block; font-size: .92rem; line-height: 1.15; }
-.sample-card__brand small { display: block; font-size: .74rem; opacity: .78; margin-top: 2px; }
+.showcase__media.has-error img { display: none; }
+.showcase__media.has-error .showcase__missing { display: flex; }
 
-.sample-stamps {
+.showcase__cols {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 7px;
-  margin-bottom: 12px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  margin-top: 20px;
 }
-.sample-st {
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  font-size: .76rem;
-  font-weight: 800;
+.showcase__item {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px;
 }
-
-.sample-progress { margin-bottom: 12px; }
-.sample-progress__top {
-  display: flex;
-  justify-content: space-between;
-  font-size: .76rem;
-  font-weight: 800;
-  margin-bottom: 6px;
-}
-.sample-progress__bar {
-  height: 10px;
-  border-radius: 999px;
-  overflow: hidden;
-}
-.sample-progress__fill { height: 100%; border-radius: 999px; }
-
-.sample-voucher {
-  border-radius: 12px;
-  padding: 11px 12px;
-  margin-bottom: 12px;
+.showcase__top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
+  margin-bottom: 8px;
 }
-.sample-voucher b { display: block; font-size: .86rem; }
-.sample-voucher span { font-size: .73rem; opacity: .85; }
-.sample-voucher__qr {
+.showcase__num {
   font-size: .72rem;
   font-weight: 800;
-  padding: 6px 8px;
-  border-radius: 8px;
+  text-transform: uppercase;
   letter-spacing: .06em;
-  white-space: nowrap;
+  color: var(--gold-d);
 }
-
-.sample-card__reward {
-  font-size: .8rem;
-  font-weight: 700;
-  padding-top: 10px;
-  border-top: 1px solid rgba(255,255,255,.16);
+.showcase__badge {
+  font-size: .7rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--gold);
 }
-.sample-card--light .sample-card__reward {
-  border-top-color: rgba(20,17,15,.14);
+.showcase__badge--start {
+  background: #EFECE5;
+  color: var(--text);
 }
-
-.scenario__note {
-  font-size: .84rem;
+.showcase__item h3 {
+  font-size: 1rem;
+  margin-bottom: 6px;
+}
+.showcase__item p {
   color: var(--muted);
-  background: var(--bg);
-  border-radius: 10px;
-  padding: 10px 12px;
+  font-size: .88rem;
+  line-height: 1.45;
 }
-.scenario__note b { color: var(--text); }
+.showcase__foot {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.showcase__hint {
+  color: var(--muted);
+  font-size: .9rem;
+}
+.showcase__hint b { color: var(--text); }
 
 .feat { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px 32px; margin-top: 32px; padding: 0; list-style: none; }
 .feat li { display: flex; gap: 12px; align-items: flex-start; }
@@ -271,10 +243,11 @@ footer a:hover { color: #fff; }
 .callout p { color: var(--muted); margin-top: 6px; }
 
 @media (max-width: 860px) {
-  .cols2, .shots, .scenarios { grid-template-columns: 1fr; }
+  .cols2, .shots, .showcase__cols { grid-template-columns: 1fr; }
   .hero { grid-template-columns: 1fr; gap: 40px; padding-top: 16px; }
   .plans, .feat { grid-template-columns: 1fr; }
   section { padding: 56px 0; }
+  .showcase { padding: 14px; }
   .nav a.small.hide-m { display: none; }
   footer a { margin: 0 18px 0 0; }
   footer span { display: flex; flex-wrap: wrap; row-gap: 8px; }
@@ -290,6 +263,7 @@ footer a:hover { color: #fff; }
       <div style="display:flex;gap:22px;align-items:center">
         <a class="small hide-m" href="#jak">Jak działa</a>
         <a class="small hide-m" href="#funkcje">Funkcje</a>
+        <a class="small hide-m" href="#branze">Branże</a>
         <a class="small hide-m" href="#cennik">Cennik</a>
         <a class="small hide-m" href="#pytania">Pytania</a>
         <a class="small" href="panel.html">Zaloguj się</a>
@@ -372,22 +346,32 @@ footer a:hover { color: #fff; }
   <div class="wrap">
     <div class="kicker">Dla kogo</div>
     <h2>Dla każdego miejsca, do którego chce się wracać</h2>
-    <p class="sub">Kliknij branżę i zobacz wymyślone przykłady w całości — własna nazwa, znak/logo, kolorystyka, motyw graficzny i inny mechanizm w każdej karcie.</p>
+    <p class="sub">Kliknij swoją branżę i zobacz 3 zupełnie różne przykłady tego, jak może wyglądać Twoja karta — z własnym logo, kolorami i sposobem nagradzania.</p>
 
     <div class="chips" id="industryChips" role="tablist" aria-label="Wybierz branżę">
-      <button type="button" class="chip is-active" data-industry="sklep">🛍️ Mały sklep (perfumy, ciuchy...)</button>
-      <button type="button" class="chip" data-industry="fryzjer">✂️ Fryzjer i barber</button>
-      <button type="button" class="chip" data-industry="groomer">🐾 Groomer i sklep zoologiczny</button>
-      <button type="button" class="chip" data-industry="paznokcie">💅 Paznokcie i pedicure</button>
-      <button type="button" class="chip" data-industry="bistro">☕ Bistro i kawiarnia</button>
-      <button type="button" class="chip" data-industry="pizzeria">🍕 Pizzeria i restauracja</button>
-      <button type="button" class="chip" data-industry="kosmetyka">💆 Kosmetyka i masaż</button>
-      <button type="button" class="chip" data-industry="piekarnia">🥐 Piekarnia i cukiernia</button>
-      <button type="button" class="chip" data-industry="myjnia">🚗 Myjnia i warsztat</button>
-      <button type="button" class="chip" data-industry="silownia">🏋️ Siłownia i studio fitness</button>
+      <button type="button" class="chip is-active" role="tab" aria-selected="true" data-industry="paznokcie">💅 Paznokcie i pedicure</button>
+      <button type="button" class="chip" role="tab" aria-selected="false" data-industry="fryzjer">✂️ Fryzjer i barber</button>
+      <button type="button" class="chip" role="tab" aria-selected="false" data-industry="bistro">🥪 Bistro i kawiarnia</button>
+      <button type="button" class="chip" role="tab" aria-selected="false" data-industry="pizzeria">🍕 Pizzeria i restauracja</button>
+      <button type="button" class="chip" role="tab" aria-selected="false" data-industry="kosmetyka">💆 Kosmetyka i masaż</button>
+      <button type="button" class="chip" role="tab" aria-selected="false" data-industry="sklep">🛍️ Mały sklep</button>
+      <button type="button" class="chip" role="tab" aria-selected="false" data-industry="piekarnia">🥐 Piekarnia i cukiernia</button>
+      <button type="button" class="chip" role="tab" aria-selected="false" data-industry="myjnia">🚗 Myjnia i warsztat</button>
+      <button type="button" class="chip" role="tab" aria-selected="false" data-industry="silownia">🏋️ Siłownia i studio fitness</button>
+      <button type="button" class="chip" role="tab" aria-selected="false" data-industry="groomer">🐾 Groomer i sklep zoologiczny</button>
     </div>
 
-    <div class="scenarios" id="industryScenarios" aria-live="polite"></div>
+    <div class="showcase" id="industryShowcase" aria-live="polite">
+      <div class="showcase__media" id="showcaseMedia">
+        <img id="showcaseImg" src="img/paznokcie.jpg" alt="Przykładowe karty lojalnościowe dla salonu paznokci i pedicure">
+        <div class="showcase__missing" id="showcaseMissing">Brak pliku grafiki w folderze img/.</div>
+      </div>
+      <div class="showcase__cols" id="showcaseCols"></div>
+      <div class="showcase__foot">
+        <span class="showcase__hint"><b>To tylko inspiracje</b> — własne logo, kolory, progi i nagrody ustawisz w panelu w kilka minut.</span>
+        <a class="btn btn--gold" href="panel.html">Stwórz taką kartę za darmo</a>
+      </div>
+    </div>
 
     <div class="callout"><b>Nie potrzebujesz systemu rezerwacji</b><p>WartoWracać to tylko karta lojalnościowa. Jeśli klienci umawiają się do Ciebie przez telefon, Messengera albo inny system, nic się nie zmienia. Jeśli w ogóle się nie umawiają, bo po prostu przychodzą, też działa.</p></div>
     <ul class="feat">
@@ -481,683 +465,154 @@ footer a:hover { color: #fff; }
 try { const q = qrcode(0, 'M'); q.addData('https://wartowracac.pl/'); q.make(); document.getElementById('demoqr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) {}
 
 (function() {
-  const SCENES = {
-    perfume: `<svg viewBox="0 0 400 90" preserveAspectRatio="none"><circle cx="70" cy="35" r="55" fill="#C882E6"/><circle cx="290" cy="20" r="70" fill="#F2C879"/><path d="M0 68 Q120 35 240 62 T400 50 L400 90 L0 90 Z" fill="#2A1438"/></svg>`,
-    boutique: `<svg viewBox="0 0 400 90" preserveAspectRatio="none"><rect x="20" y="10" width="120" height="70" rx="35" fill="#E89A78"/><circle cx="320" cy="40" r="65" fill="#6D4638"/><path d="M0 72 L400 42 L400 90 L0 90 Z" fill="#1C1513"/></svg>`,
-    deli: `<svg viewBox="0 0 400 90" preserveAspectRatio="none"><circle cx="90" cy="25" r="60" fill="#9EC167"/><circle cx="330" cy="30" r="55" fill="#E6B84C"/><path d="M0 65 Q180 40 400 68 L400 90 L0 90 Z" fill="#182214"/></svg>`,
-    barber: `<svg viewBox="0 0 400 90" preserveAspectRatio="none"><path d="M0 0 L400 0 L400 55 L0 82 Z" fill="#3B2716"/><circle cx="330" cy="25" r="52" fill="#E09B34"/></svg>`,
-    salon: `<svg viewBox="0 0 400 90" preserveAspectRatio="none"><circle cx="80" cy="25" r="65" fill="#E39D64"/><circle cx="280" cy="15" r="50" fill="#8C5843"/><path d="M0 70 Q200 45 400 72 L400 90 L0 90 Z" fill="#211815"/></svg>`,
-    groomer: `<svg viewBox="0 0 400 90" preserveAspectRatio="none"><circle cx="75" cy="25" r="60" fill="#7AC48E"/><circle cx="320" cy="20" r="65" fill="#E8C26A"/><path d="M0 68 Q190 42 400 68 L400 90 L0 90 Z" fill="#14231B"/></svg>`,
-    nails: `<svg viewBox="0 0 400 90" preserveAspectRatio="none"><circle cx="85" cy="20" r="65" fill="#F2B8C6"/><circle cx="310" cy="28" r="58" fill="#A6536E"/><path d="M0 70 Q210 46 400 70 L400 90 L0 90 Z" fill="#2B1621"/></svg>`,
-    coffee: `<svg viewBox="0 0 400 90" preserveAspectRatio="none"><circle cx="70" cy="22" r="58" fill="#E5B076"/><circle cx="315" cy="24" r="62" fill="#8B5A2B"/><path d="M0 68 Q200 44 400 68 L400 90 L0 90 Z" fill="#23160E"/></svg>`,
-    pizza: `<svg viewBox="0 0 400 90" preserveAspectRatio="none"><circle cx="85" cy="20" r="62" fill="#F0984B"/><circle cx="315" cy="20" r="60" fill="#B53E2A"/><path d="M0 70 Q200 45 400 70 L400 90 L0 90 Z" fill="#26120E"/></svg>`,
-    spa: `<svg viewBox="0 0 400 90" preserveAspectRatio="none"><circle cx="80" cy="22" r="62" fill="#DFB299"/><circle cx="310" cy="22" r="58" fill="#7D5C7A"/><path d="M0 68 Q200 45 400 68 L400 90 L0 90 Z" fill="#1E1621"/></svg>`,
-    bakery: `<svg viewBox="0 0 400 90" preserveAspectRatio="none"><circle cx="80" cy="24" r="60" fill="#E6BC6E"/><circle cx="315" cy="20" r="56" fill="#9E6B32"/><path d="M0 68 Q200 46 400 68 L400 90 L0 90 Z" fill="#241A11"/></svg>`,
-    car: `<svg viewBox="0 0 400 90" preserveAspectRatio="none"><circle cx="85" cy="20" r="60" fill="#6EBCE6"/><circle cx="315" cy="22" r="58" fill="#2C5E7A"/><path d="M0 70 L400 46 L400 90 L0 90 Z" fill="#111B24"/></svg>`,
-    gym: `<svg viewBox="0 0 400 90" preserveAspectRatio="none"><circle cx="85" cy="20" r="62" fill="#A4D868"/><circle cx="315" cy="22" r="56" fill="#4A6E28"/><path d="M0 70 L400 48 L400 90 L0 90 Z" fill="#151A14"/></svg>`
-  };
+  const EXT = '.jpg';
 
-  function cardCss(t) {
-    const lightCls = t.light ? "sample-card--light" : "";
-    const radius = t.radius || "16px";
-    const stampShape = t.stampShape || "50%";
-    const bgStyle = `background:${t.bg};color:${t.fg};border:1px solid ${t.border || "transparent"};--sc-bg:${t.sceneBg || t.bg};`;
-    return { lightCls, radius, stampShape, bgStyle };
-  }
-
-  function renderSampleCard(v) {
-    const { lightCls, radius, stampShape, bgStyle } = cardCss(v.theme);
-    const sceneSvg = SCENES[v.scene] || SCENES.coffee;
-
-    let middleHtml = "";
-    if (v.mode === "stamps") {
-      const cells = [];
-      for (let i = 1; i <= v.total; i++) {
-        const done = i <= v.done;
-        const gift = i === v.rewardAt;
-        const stStyle = done
-          ? `background:${v.theme.accent};color:${v.theme.accentInk};border-radius:${stampShape};`
-          : gift
-            ? `border:1.5px solid ${v.theme.accent};color:${v.theme.accent};border-radius:${stampShape};`
-            : `border:1.5px dashed ${v.theme.muted || "rgba(255,255,255,.3)"};color:${v.theme.muted || "rgba(255,255,255,.7)"};border-radius:${stampShape};`;
-        const txt = done ? v.stampMark : (gift ? "🎁" : String(i));
-        cells.push(`<span class="sample-st" style="${stStyle}">${txt}</span>`);
-      }
-      middleHtml = `<div class="sample-stamps">${cells.join("")}</div>`;
-    } else if (v.mode === "meter") {
-      middleHtml = `
-        <div class="sample-progress">
-          <div class="sample-progress__top"><span>${v.meterText}</span><span>${v.percent}%</span></div>
-          <div class="sample-progress__bar" style="background:${v.theme.track || "rgba(255,255,255,.14)"}">
-            <div class="sample-progress__fill" style="width:${v.percent}%;background:${v.theme.accent}"></div>
-          </div>
-        </div>
-      `;
-    } else {
-      middleHtml = `
-        <div class="sample-voucher" style="background:${v.theme.voucherBg || "rgba(255,255,255,.08)"};border:1px dashed ${v.theme.accent}">
-          <div>
-            <b style="color:${v.theme.accent}">${v.voucherTitle}</b>
-            <span>${v.voucherSub}</span>
-          </div>
-          <span class="sample-voucher__qr" style="background:${v.theme.accent};color:${v.theme.accentInk}">${v.code}</span>
-        </div>
-      `;
+  const INDUSTRIES = {
+    paznokcie: {
+      alt: 'Przykłady kart dla salonu paznokci: Studio Nela, Atelier Paznokci i Voucher 250 zł',
+      items: [
+        { label: 'Ekran 1 · Pieczątki', plan: 'Start', title: 'Studio Nela (5/8 wizyt)', desc: 'Klasyczna karta na regularne uzupełnienia co 3 tygodnie. Klientka widzi postęp i wraca po rabat −20%.' },
+        { label: 'Ekran 2 · Polecenia', plan: 'Pro', title: 'Atelier Paznokci (−10% na start)', desc: 'Każda klientka ma własny link polecający — znajoma dostaje prezent na start, a polecająca bonus po jej wizycie.' },
+        { label: 'Ekran 3 · Voucher QR', plan: 'Pro', title: 'Voucher 250 zł (zostało 170 zł)', desc: 'Bon podarunkowy w telefonie zamiast kartonika. Obsługa skanuje QR i odlicza kwotę zabiegu, reszta zostaje.' }
+      ]
+    },
+    fryzjer: {
+      alt: 'Przykłady kart dla fryzjera i barbera: Broda i Brzytwa, Atelier Włosów i Voucher 200 zł',
+      items: [
+        { label: 'Ekran 1 · Barber', plan: 'Start', title: 'Broda i Brzytwa (4/6 wizyt)', desc: 'Surowy, męski styl karty bez zbędnych ozdobników. 6. strzyżenie gratis bez noszenia kartoników w portfelu.' },
+        { label: 'Ekran 2 · Kwotowy', plan: 'Start', title: 'Atelier Włosów (360/450 zł)', desc: 'Idealne przy droższych koloryzacjach — pieczątki naliczane za wydaną kwotę prowadzą do darmowej regeneracji.' },
+        { label: 'Ekran 3 · Voucher QR', plan: 'Pro', title: 'Salon Fryzjerski (Voucher 200 zł)', desc: 'Elegancki prezent z kodem QR i automatycznym podglądem pozostałego salda do wykorzystania przy kolejnych wizytach.' }
+      ]
+    },
+    bistro: {
+      alt: 'Przykłady kart dla bistro i kawiarni: Palarnia i Kawa, Bistro Łyżka i Voucher 100 zł',
+      items: [
+        { label: 'Ekran 1 · Kawa na wynos', plan: 'Start', title: 'Palarnia i Kawa (5/7 kaw)', desc: 'Szybkie nabicie pieczątki przy porannej kolejce — bez pobierania aplikacji. 7. kawa gratis buduje codzienny nawyk.' },
+        { label: 'Ekran 2 · Lunche', plan: 'Start', title: 'Bistro Łyżka (7/10 lunchy)', desc: 'Karta pod pracowników okolicznych firm: po 10 obiadach zestaw dnia za 1 zł i przewidywalny ruch w tygodniu.' },
+        { label: 'Ekran 3 · Voucher QR', plan: 'Pro', title: 'Voucher 100 zł (zostało 65 zł)', desc: 'Karta prezentowa na kawę i ciasto — obdarowany płaci nią na raty przy kolejnych wizytach w lokalu.' }
+      ]
+    },
+    pizzeria: {
+      alt: 'Przykłady kart dla pizzerii i restauracji: Pizzeria Neapol, Trattoria Rodzinna i Sieć Pizzerii',
+      items: [
+        { label: 'Ekran 1 · Bez pośredników', plan: 'Start', title: 'Pizzeria Neapol (4/6 zamówień)', desc: 'Pieczątki za bezpośrednie zamówienia z lokalu zamiast przez portale z wysoką prowizją — 6. pizza gratis.' },
+        { label: 'Ekran 2 · Urodziny', plan: 'Start', title: 'Trattoria Rodzinna (Prezent)', desc: 'W dniu urodzin na karcie gościa pojawia się darmowy deser — naturalny pretekst do rezerwacji stolika z bliskimi.' },
+        { label: 'Ekran 3 · Kilka lokali', plan: 'Pro', title: 'Sieć Pizzerii (Centrum i Osiedle)', desc: 'Jedna wspólna karta działająca w kilku punktach i jedno konto z osobnymi statystykami dla każdego lokalu.' }
+      ]
+    },
+    kosmetyka: {
+      alt: 'Przykłady kart dla salonu kosmetycznego i masażu: Rytuał i Oddech, Harmonia SPA i Dotyk Spokoju',
+      items: [
+        { label: 'Ekran 1 · Rytm zabiegów', plan: 'Start', title: 'Rytuał i Oddech (4/6 wizyt)', desc: 'Spokojna, estetyczna karta motywująca do regularnych masaży i zabiegów co kilka tygodni zamiast jednorazowych wizyt.' },
+        { label: 'Ekran 2 · Polecenia', plan: 'Pro', title: 'Harmonia SPA (+1 wizyta bonus)', desc: 'Zadowolona klientka wysyła link znajomej — po pierwszej wizycie nowej osoby nagroda nalicza się automatycznie.' },
+        { label: 'Ekran 3 · Voucher QR', plan: 'Pro', title: 'Dotyk Spokoju (Voucher 350 zł)', desc: 'Elegancki bon prezentowy w telefonie. Przy kasie skanujesz kod QR i odliczasz kwotę zabiegu, reszta zostaje.' }
+      ]
+    },
+    sklep: {
+      alt: 'Przykłady kart dla małych sklepów: Flakon i Esencja, Butik Krój i Dobre z Za Rogu',
+      items: [
+        { label: 'Ekran 1 · Perfumeria', plan: 'Start', title: 'Flakon & Esencja (35/50 ml)', desc: 'Rozlewnia perfum nagradzająca stałych klientów za zbierane mililitry — po przekroczeniu progu próbka 10 ml gratis.' },
+        { label: 'Ekran 2 · Odzież / Butik', plan: 'Start', title: 'Butik Krój (4/6 zakupów)', desc: 'Karta zakupowa z własnym monogramem i rabat −150 zł przy 6. zakupie — zachęca do powrotów przy nowej kolekcji.' },
+        { label: 'Ekran 3 · Delikatesy', plan: 'Pro', title: 'Dobre z Za Rogu (Voucher 200 zł)', desc: 'Uniwersalny prezent do lokalnego sklepu — obdarowany sam wybiera produkty, a saldo odlicza się z kodu QR.' }
+      ]
+    },
+    piekarnia: {
+      alt: 'Przykłady kart dla piekarni i cukierni: Złoty Zakwas, Słodka Pracownia i Piekarnia Rodzinna',
+      items: [
+        { label: 'Ekran 1 · Pieczywo', plan: 'Start', title: 'Złoty Zakwas (6/8 bochenków)', desc: 'Poranny nawyk wracania po świeży chleb na zakwasie zamiast zakupów w markecie — 8. bochenek gratis.' },
+        { label: 'Ekran 2 · Cukiernia', plan: 'Start', title: 'Słodka Pracownia (150/200 zł)', desc: 'Próg kwotowy idealny przy zakupach ciast i tortów — po przekroczeniu 200 zł klient odbiera słodki box gratis.' },
+        { label: 'Ekran 3 · Bez smartfona', plan: 'Start', title: 'Piekarnia Rodzinna (Na numer)', desc: 'Dla seniorów i osób bez smartfona — podają numer telefonu przy ladzie, a sprzedawca nabija +1 pieczątkę w panelu.' }
+      ]
+    },
+    myjnia: {
+      alt: 'Przykłady kart dla myjni, warsztatu i detailingu: Myjnia Czysty Tor, Serwis i Opony i Detailing Studio',
+      items: [
+        { label: 'Ekran 1 · Myjnia', plan: 'Start', title: 'Myjnia Czysty Tor (4/6 myć)', desc: 'Kierowca wraca w to samo miejsce zamiast myć auto przypadkowo po drodze — przy 6. myciu woskowanie gratis.' },
+        { label: 'Ekran 2 · Warsztat', plan: 'Start', title: 'Serwis i Opony (700/1000 zł)', desc: 'Przelicznik kwotowy dopasowany do rzadszych, ale wyższych rachunków serwisowych — nagroda to przegląd −20%.' },
+        { label: 'Ekran 3 · Detailing', plan: 'Pro', title: 'Detailing Studio (Voucher 500 zł)', desc: 'Konkretny prezent dla fana motoryzacji z rozliczaniem na raty (np. najpierw wnętrze, potem powłoka lub pranie).' }
+      ]
+    },
+    silownia: {
+      alt: 'Przykłady kart dla siłowni i studia fitness: Forma i Ruch, Studio Ruchu i Trening w Parze',
+      items: [
+        { label: 'Ekran 1 · Siłownia', plan: 'Start', title: 'Forma i Ruch (7/10 wejść)', desc: 'Widoczny licznik treningów podtrzymuje motywację klubowiczów — po 10. wejściu szejk białkowy lub bonus gratis.' },
+        { label: 'Ekran 2 · Pilates / Joga', plan: 'Start', title: 'Studio Ruchu (6/8 zajęć)', desc: 'Przejrzysty podgląd wykorzystanych zajęć w pakiecie dla trenera i klientki bez papierowych tabelek.' },
+        { label: 'Ekran 3 · Polecenia', plan: 'Pro', title: 'Trening w Parze (Znajomy)', desc: 'Przyprowadź znajomego na trening z własnego linku — po jego pierwszej wizycie wpada darmowe wejście.' }
+      ]
+    },
+    groomer: {
+      alt: 'Przykłady kart dla groomera i sklepu zoologicznego: Puszysty Łepek, Miska i Kłębek i Psi Fryzjer',
+      items: [
+        { label: 'Ekran 1 · Groomer', plan: 'Start', title: 'Puszysty Łepek (3/5 wizyt)', desc: 'Karta z motywem łapek pilnująca regularnych wizyt co 6–8 tygodni — pazurki lub kąpiel w nagrodę.' },
+        { label: 'Ekran 2 · Zoologiczny', plan: 'Start', title: 'Miska i Kłębek (300/400 zł)', desc: 'Nagradzanie stałych zakupów karmy i żwirku na miejscu zamiast w sieci — naturalne przysmaki gratis po progu.' },
+        { label: 'Ekran 3 · Polecenia', plan: 'Pro', title: 'Psi Fryzjer (Poleć na spacerze)', desc: 'Opiekunowie psów codziennie rozmawiają na spacerach — udostępniają kod QR lub link i zbierają bonusowe pieczątki.' }
+      ]
     }
-
-    return `
-      <div class="sample-card ${lightCls}" style="${bgStyle}">
-        <div class="sample-card__scene">
-          ${sceneSvg}
-          <span class="sample-card__scene-caption">${v.sceneCaption}</span>
-        </div>
-        <div class="sample-card__head">
-          <span class="sample-card__logo" style="background:${v.theme.accent};color:${v.theme.accentInk};border-radius:${radius}">${v.logoText}</span>
-          <div class="sample-card__brand">
-            <b>${v.brandName}</b>
-            <small>${v.clientLine}</small>
-          </div>
-        </div>
-        ${middleHtml}
-        <div class="sample-card__reward">${v.rewardText}</div>
-      </div>
-    `;
-  }
-
-  const DATA = {
-    sklep: [
-      {
-        tag: "Perfumeria rozlewana",
-        type: "Mililitry",
-        title: "Zbieranie ml na flakon lub próbkę",
-        need: "Klienci wracają po kolejne 10–30 ml zapachów — zamiast pieczątek liczy się postęp do nagrody.",
-        scene: "perfume",
-        sceneCaption: "Rozlewnia zapachów · nuty drzewne i ambra",
-        logoText: "FE",
-        brandName: "Flakon & Esencja",
-        clientLine: "Magda · klientka rozlewni",
-        mode: "meter",
-        meterText: "35 ml / 50 ml zebrane",
-        percent: 70,
-        rewardText: "Przy 50 ml: próbka 10 ml wybranego zapachu lub −25% na nowy flakon.",
-        note: "Ciemny fiolet i złoto — zupełnie inny klimat niż fryzjer czy groomer.",
-        theme: { bg: "linear-gradient(155deg,#241130,#14091B)", sceneBg: "#1E0E28", fg: "#FFF8FF", accent: "#E7B567", accentInk: "#20102A", border: "rgba(231,181,103,.32)", radius: "12px" }
-      },
-      {
-        tag: "Sklep z ciuchami",
-        type: "Pieczątki",
-        title: "Nowe kolekcje i stałe zakupy",
-        need: "Butik odzieżowy chce nagradzać wracające klientki bez obniżania cen w witrynie.",
-        scene: "boutique",
-        sceneCaption: "Butik odzieżowy · kapsuła jesień/zima",
-        logoText: "KK",
-        brandName: "Krój i Krawędź",
-        clientLine: "Karolina · karta butiku",
-        mode: "stamps",
-        total: 6,
-        done: 4,
-        rewardAt: 6,
-        stampMark: "✦",
-        rewardText: "4/6 zakupów · 6. zakup: −150 zł na nową dostawę lub apaszka w prezencie.",
-        note: "Ciepły brąz z łososiowym akcentem i kwadratowym logo pod modę.",
-        theme: { bg: "linear-gradient(155deg,#281B17,#17100E)", sceneBg: "#211613", fg: "#FFF9F6", accent: "#EA9D7A", accentInk: "#211410", border: "rgba(234,157,122,.32)", radius: "8px", stampShape: "8px" }
-      },
-      {
-        tag: "Delikatesy · Pro",
-        type: "Voucher QR",
-        title: "Bon prezentowy do małego sklepu",
-        need: "Klienci kupują prezent na urodziny, gdy nie znają rozmiaru ani ulubionego zapachu.",
-        scene: "deli",
-        sceneCaption: "Delikatesy i upominki · kosze prezentowe",
-        logoText: "DZ",
-        brandName: "Dobre z Za Rogu",
-        clientLine: "Voucher od: Tomasz · dla: Ewa",
-        mode: "coupon",
-        voucherTitle: "Zostało: 120 zł z 200 zł",
-        voucherSub: "Odliczane przy kasie · ważne 6 mies.",
-        code: "QR-DZ20",
-        rewardText: "Ewa pokazuje kod QR w telefonie i dobiera produkty na raty.",
-        note: "Zielony akcent i kupon z kodem QR do skanowania przy kasie.",
-        theme: { bg: "linear-gradient(155deg,#182416,#0F170E)", sceneBg: "#141F12", fg: "#F7FBF5", accent: "#A8CE6B", accentInk: "#131C10", border: "rgba(168,206,107,.32)", radius: "50%" }
-      }
-    ],
-    fryzjer: [
-      {
-        tag: "Barber shop",
-        type: "Pieczątki",
-        title: "Męski rytuał co 3 tygodnie",
-        need: "Stały klient nie nosi kartonika w portfelu i nie chce instalować aplikacji.",
-        scene: "barber",
-        sceneCaption: "Barber shop · brzytwa, fotel i gorący ręcznik",
-        logoText: "BB",
-        brandName: "Broda i Brzytwa · Kuba",
-        clientLine: "Piotr · stały klient",
-        mode: "stamps",
-        total: 6,
-        done: 4,
-        rewardAt: 6,
-        stampMark: "⚔",
-        rewardText: "4/6 wizyt · 6. strzyżenie lub trymowanie brody z olejkiem gratis.",
-        note: "Grafit, surowe krawędzie i bursztyn — charakter prawdziwego barbera.",
-        theme: { bg: "linear-gradient(155deg,#1F1915,#120F0D)", sceneBg: "#1A1512", fg: "#FAF7F2", accent: "#E09B34", accentInk: "#19130B", border: "rgba(224,155,52,.35)", radius: "6px", stampShape: "6px" }
-      },
-      {
-        tag: "Salon fryzjerski",
-        type: "Próg kwotowy",
-        title: "Koloryzacja i pielęgnacja w pakiecie",
-        need: "Klientka przychodzi rzadziej, ale zostawia wyższą kwotę za usługę.",
-        scene: "salon",
-        sceneCaption: "Salon fryzjerski · koloryzacja i odbudowa",
-        logoText: "MK",
-        brandName: "Atelier Włosów · Maja",
-        clientLine: "Natalia · karta klientki",
-        mode: "meter",
-        meterText: "360 zł / 450 zł do progu",
-        percent: 80,
-        rewardText: "Po osiągnięciu 450 zł: sauna parowa lub −100 zł na kolejną koloryzację.",
-        note: "Jasna karta z ciepłym miedzianym akcentem pod salon fryzjerski.",
-        theme: { light: true, bg: "linear-gradient(155deg,#FFFDF9,#F5EFE6)", sceneBg: "#F7F1E8", fg: "#1C1714", muted: "rgba(28,23,20,.55)", accent: "#C87D4B", accentInk: "#FFFDF9", border: "#E2D7C8", radius: "14px" }
-      },
-      {
-        tag: "Voucher QR · Pro",
-        type: "Voucher QR",
-        title: "Bon na wizytę u fryzjera",
-        need: "Bliscy chcą podarować komuś wizytę w konkretnym salonie.",
-        scene: "barber",
-        sceneCaption: "Karta podarunkowa · realizacja przy kasie",
-        logoText: "ST",
-        brandName: "Nożyczki & Styl",
-        clientLine: "Voucher podarunkowy · 250 zł",
-        mode: "coupon",
-        voucherTitle: "Saldo: 170 zł z 250 zł",
-        voucherSub: "Reszta zostaje na następną wizytę",
-        code: "STYL250",
-        rewardText: "Obsługa skanuje kod QR i odlicza kwotę strzyżenia lub zabiegu.",
-        note: "Gotowy bon prezentowy z widocznym saldem na ekranie.",
-        theme: { bg: "linear-gradient(155deg,#1C1A18,#100F0E)", sceneBg: "#171513", fg: "#FFFFFF", accent: "#E0B354", accentInk: "#17130A", border: "rgba(224,179,84,.32)", radius: "50%" }
-      }
-    ],
-    groomer: [
-      {
-        tag: "Salon groomerski",
-        type: "Pieczątki",
-        title: "Pielęgnacja psa co 6 tygodni",
-        need: "Opiekunowie psów przypominają sobie o wizycie, gdy sierść wymaga już pracy.",
-        scene: "groomer",
-        sceneCaption: "Salon groomerski · kąpiel, rozczesywanie i strzyżenie",
-        logoText: "PŁ",
-        brandName: "Puszysty Łepek",
-        clientLine: "Reksio (Golden) · opiekun: Marek",
-        mode: "stamps",
-        total: 5,
-        done: 3,
-        rewardAt: 5,
-        stampMark: "🐾",
-        rewardText: "3/5 wizyt · 5. pielęgnacja −40% lub skracanie pazurków gratis po drodze.",
-        note: "Świeża zieleń i łapki na karcie pod klimat psiego fryzjera.",
-        theme: { bg: "linear-gradient(155deg,#15241C,#0D1712)", sceneBg: "#111E17", fg: "#F4FBF7", accent: "#7AC48E", accentInk: "#0E1A13", border: "rgba(122,196,142,.34)", radius: "50%", stampShape: "50%" }
-      },
-      {
-        tag: "Sklep zoologiczny",
-        type: "Próg kwotowy",
-        title: "Stałe zakupy karmy i przysmaków",
-        need: "Właściciele pupili kupują karmę regularnie — liczy się stały koszyk na miejscu.",
-        scene: "groomer",
-        sceneCaption: "Sklep zoologiczny · karma, przysmaki i akcesoria",
-        logoText: "MK",
-        brandName: "Miska i Kłębek",
-        clientLine: "Mruczek · opiekunka: Ola",
-        mode: "meter",
-        meterText: "300 zł / 400 zł na karcie",
-        percent: 75,
-        rewardText: "Po 400 zł: paczka naturalnych przysmaków lub rabat na kolejny worek karmy.",
-        note: "Jasna karta z leśną zielenią pod sklep z artykułami dla zwierząt.",
-        theme: { light: true, bg: "linear-gradient(155deg,#FAFDF9,#EDF5EE)", sceneBg: "#EFF7F0", fg: "#142119", muted: "rgba(20,33,25,.55)", accent: "#2F855A", accentInk: "#FFFFFF", border: "#CBE0D0", radius: "12px" }
-      },
-      {
-        tag: "Polecenia · Pro",
-        type: "Polecenia",
-        title: "Polecenie na porannym spacerze",
-        need: "Opiekunowie psów na spacerach naturalnie polecają sobie sprawdzonego groomera.",
-        scene: "groomer",
-        sceneCaption: "Program poleceń · link dla znajomego opiekuna",
-        logoText: "PŁ",
-        brandName: "Puszysty Łepek",
-        clientLine: "Polecenie od: Marek · dla: Kasia",
-        mode: "coupon",
-        voucherTitle: "+1 pieczątka po 1. wizycie",
-        voucherSub: "Znajoma dostaje prezent na start",
-        code: "PIES-VIP",
-        rewardText: "Gdy Kasia przyjdzie na pierwszą wizytę z psem, Marek dostaje bonus.",
-        note: "Wyraźny kod polecający w karcie dla psiarzy i kociarzy.",
-        theme: { bg: "linear-gradient(155deg,#1D2316,#11150D)", sceneBg: "#171C11", fg: "#F8FBF2", accent: "#E8C26A", accentInk: "#1B180B", border: "rgba(232,194,106,.34)", radius: "50%" }
-      }
-    ],
-    paznokcie: [
-      {
-        tag: "Manicure i pedicure",
-        type: "Pieczątki",
-        title: "Stały rytm wizyt co 3 tygodnie",
-        need: "Klientki przychodzą nieregularnie albo tylko przed świętami i urlopem.",
-        scene: "nails",
-        sceneCaption: "Studio paznokci · hybryda, żel i pedicure",
-        logoText: "SN",
-        brandName: "Studio Nela",
-        clientLine: "Anna · karta stałej klientki",
-        mode: "stamps",
-        total: 10,
-        done: 4,
-        rewardAt: 10,
-        stampMark: "✓",
-        rewardText: "Jeszcze 1 wizyta do −20% na pedicure · 10. wizyta: stylizacja gratis.",
-        note: "Głęboka śliwka i pudrowy róż — kobiecy charakter salonu paznokci.",
-        theme: { bg: "linear-gradient(155deg,#3A1F2B,#211018)", sceneBg: "#2E1722", fg: "#FFF7FA", accent: "#F2B8C6", accentInk: "#3A1F2B", border: "rgba(242,184,198,.35)", radius: "10px", stampShape: "50%" }
-      },
-      {
-        tag: "Wiele stylistek",
-        type: "Postęp",
-        title: "Jedna karta niezależnie od stanowiska",
-        need: "W salonie pracuje kilka stylistek, a część klientek nie ma smartfona.",
-        scene: "nails",
-        sceneCaption: "Panel salonu · wspólna historia wizyt",
-        logoText: "SN",
-        brandName: "Studio Nela · Zespół",
-        clientLine: "Zofia · tel. 605 *** 222",
-        mode: "meter",
-        meterText: "5 / 10 wizyt do nagrody",
-        percent: 50,
-        rewardText: "Każda stylistka widzi historię na swoim loginie i dodaje pieczątkę w sekundę.",
-        note: "Wygodne przy zespole i klientkach szukanych po numerze telefonu.",
-        theme: { light: true, bg: "linear-gradient(155deg,#FFF9FB,#F7ECEF)", sceneBg: "#F9EEF2", fg: "#2C1620", muted: "rgba(44,22,32,.55)", accent: "#B84A6E", accentInk: "#FFFFFF", border: "#E8CED6", radius: "12px" }
-      },
-      {
-        tag: "Polecenia · Pro",
-        type: "Polecenia",
-        title: "Zaproszenie dla znajomej",
-        need: "Klientki chętnie polecają salon, gdy znajoma też zyskuje na starcie.",
-        scene: "nails",
-        sceneCaption: "Link polecający · bonus dla obu stron",
-        logoText: "SN",
-        brandName: "Studio Nela",
-        clientLine: "Anna poleca to miejsce",
-        mode: "coupon",
-        voucherTitle: "−10% na start + bonus",
-        voucherSub: "Dla nowej osoby i polecającej",
-        code: "NELA-10",
-        rewardText: "Po pierwszej wizycie znajomej nagroda nalicza się automatycznie.",
-        note: "Gotowy mechanizm poleceń widoczny bezpośrednio na karcie.",
-        theme: { bg: "linear-gradient(155deg,#2B1520,#170B11)", sceneBg: "#221019", fg: "#FFF6FA", accent: "#F2B8C6", accentInk: "#2B1520", border: "rgba(242,184,198,.35)", radius: "50%" }
-      }
-    ],
-    bistro: [
-      {
-        tag: "Kawiarnia",
-        type: "Pieczątki",
-        title: "Kawa w drodze do pracy",
-        need: "Rano liczy się szybkość przy ladzie — bez instalowania aplikacji.",
-        scene: "coffee",
-        sceneCaption: "Kawiarnia rzemieślnicza · espresso, flat white i przelew",
-        logoText: "KP",
-        brandName: "Palarnia i Kawa",
-        clientLine: "Kuba · karta kawosza",
-        mode: "stamps",
-        total: 7,
-        done: 5,
-        rewardAt: 7,
-        stampMark: "☕",
-        rewardText: "5/7 kaw · 7. dowolna kawa gratis po zeskanowaniu kodu QR.",
-        note: "Ciepły brąz palonego ziarna i kremowy akcent.",
-        theme: { bg: "linear-gradient(155deg,#251710,#150D09)", sceneBg: "#1E120C", fg: "#FFF8F0", accent: "#E5B076", accentInk: "#22140D", border: "rgba(229,176,118,.34)", radius: "12px", stampShape: "50%" }
-      },
-      {
-        tag: "Bistro lunchowe",
-        type: "Postęp",
-        title: "Codzienne obiady w biurowej okolicy",
-        need: "Chcesz, aby pracownicy z okolicy wracali codziennie na lunch.",
-        scene: "coffee",
-        sceneCaption: "Bistro · zupa, danie dnia i lemoniada",
-        logoText: "BL",
-        brandName: "Bistro Łyżka",
-        clientLine: "Marta · karta lunchowa",
-        mode: "meter",
-        meterText: "7 / 10 lunchy w karcie",
-        percent: 70,
-        rewardText: "Po 10. lunchu: zestaw dnia za 1 zł lub deser w prezencie.",
-        note: "Czytelny pasek postępu dla stałych bywalców w porze obiadowej.",
-        theme: { light: true, bg: "linear-gradient(155deg,#FFFDF9,#F4ECE0)", sceneBg: "#F7EFE3", fg: "#231710", muted: "rgba(35,23,16,.55)", accent: "#A86428", accentInk: "#FFFFFF", border: "#E2D3BE", radius: "10px" }
-      },
-      {
-        tag: "Voucher QR · Pro",
-        type: "Voucher QR",
-        title: "Voucher na kawę i ciasto",
-        need: "Goście chcą podarować komuś słodki poranek w Twoim bistro.",
-        scene: "coffee",
-        sceneCaption: "Karta podarunkowa · odliczanie kwoty",
-        logoText: "KP",
-        brandName: "Palarnia i Kawa",
-        clientLine: "Voucher · saldo 65 zł z 100 zł",
-        mode: "coupon",
-        voucherTitle: "Zostało: 65 zł",
-        voucherSub: "Można wykorzystać na kilka razy",
-        code: "KAWA100",
-        rewardText: "Obdarowany pokazuje kod QR przy ladzie, a obsługa odlicza kwotę.",
-        note: "Wygodny bon upominkowy z kontrolą pozostałego salda.",
-        theme: { bg: "linear-gradient(155deg,#1E1510,#110C09)", sceneBg: "#18110C", fg: "#FFF8F2", accent: "#E5B076", accentInk: "#1E1510", border: "rgba(229,176,118,.34)", radius: "50%" }
-      }
-    ],
-    pizzeria: [
-      {
-        tag: "Pizzeria",
-        type: "Pieczątki",
-        title: "Zamówienia bezpośrednio bez prowizji",
-        need: "Chcesz, żeby stali klienci zamawiali bezpośrednio u Ciebie zamiast przez portale.",
-        scene: "pizza",
-        sceneCaption: "Pizzeria · piec opalany i zamówienia bezpośrednie",
-        logoText: "PN",
-        brandName: "Pizzeria Neapolitańska",
-        clientLine: "Łukasz · karta zamówień",
-        mode: "stamps",
-        total: 6,
-        done: 4,
-        rewardAt: 6,
-        stampMark: "🍕",
-        rewardText: "4/6 zamówień · 6. pizza klasyczna gratis przy zamówieniu bezpośrednim.",
-        note: "Ciepła pomarańcza i ciemny bordowy ton pod klimat pizzerii.",
-        theme: { bg: "linear-gradient(155deg,#28130F,#160A08)", sceneBg: "#200F0C", fg: "#FFF7F4", accent: "#F0984B", accentInk: "#25110D", border: "rgba(240,152,75,.35)", radius: "12px", stampShape: "50%" }
-      },
-      {
-        tag: "Restauracja",
-        type: "Urodziny",
-        title: "Powrót na urodziny w gronie bliskich",
-        need: "Solenizant przychodzi z rodziną lub znajomymi — wyższy rachunek przy stoliku.",
-        scene: "pizza",
-        sceneCaption: "Restauracja · spotkania rodzinne i okazje",
-        logoText: "TR",
-        brandName: "Trattoria Rodzinna",
-        clientLine: "Kasia · urodziny w tym tygodniu",
-        mode: "coupon",
-        voucherTitle: "Prezent urodzinowy na karcie",
-        voucherSub: "Aktywny w dniu urodzin gościa",
-        code: "TORCIK",
-        rewardText: "Gość widzi prezent na karcie — naturalny powód, by zrobić rezerwację.",
-        note: "Gotowy pretekst do wizyty okolicznościowej bez ręcznego pilnowania dat.",
-        theme: { light: true, bg: "linear-gradient(155deg,#FFFBF7,#F7ECE4)", sceneBg: "#F9EFE8", fg: "#28130F", muted: "rgba(40,19,15,.55)", accent: "#C85A28", accentInk: "#FFFFFF", border: "#E7CFC2", radius: "10px" }
-      },
-      {
-        tag: "Sieć lokali · Pro",
-        type: "Postęp",
-        title: "Jeden program w kilku lokalach",
-        need: "Masz więcej niż jeden punkt i chcesz wspólnej karty z podglądem każdego lokalu.",
-        scene: "pizza",
-        sceneCaption: "Panel sieci · lokal Centrum i lokal Osiedle",
-        logoText: "PN",
-        brandName: "Pizzeria · 2 lokale",
-        clientLine: "Marek · wspólne konto Pro",
-        mode: "meter",
-        meterText: "5 / 6 wizyt w sieci",
-        percent: 83,
-        rewardText: "Przełączasz się między lokalami bez wylogowania, a każdy ma własne statystyki.",
-        note: "Wygodne dla właścicieli kilku lokali na jednym koncie Pro.",
-        theme: { bg: "linear-gradient(155deg,#21120F,#120908)", sceneBg: "#1A0E0C", fg: "#FFF8F6", accent: "#F0984B", accentInk: "#21120F", border: "rgba(240,152,75,.35)", radius: "50%" }
-      }
-    ],
-    kosmetyka: [
-      {
-        tag: "Gabinet rytuałów",
-        type: "Pieczątki",
-        title: "Regularne masaże i rytuały",
-        need: "Klienci odkładają kolejną wizytę, gdy nie mają wyznaczonego celu na karcie.",
-        scene: "spa",
-        sceneCaption: "Gabinet masażu i rytuałów · relaks i regeneracja",
-        logoText: "GR",
-        brandName: "Rytuał i Oddech",
-        clientLine: "Joanna · karta zabiegowa",
-        mode: "stamps",
-        total: 6,
-        done: 4,
-        rewardAt: 6,
-        stampMark: "✦",
-        rewardText: "4/6 wizyt · 6. sesja z dodatkowym masażem karku lub dłoni gratis.",
-        note: "Stonowana śliwka i ciepły beż — spokojny klimat gabinetu.",
-        theme: { bg: "linear-gradient(155deg,#201723,#120D14)", sceneBg: "#19121C", fg: "#FCF8FD", accent: "#DFB299", accentInk: "#1E1521", border: "rgba(223,178,153,.35)", radius: "12px", stampShape: "50%" }
-      },
-      {
-        tag: "Voucher QR · Pro",
-        type: "Voucher QR",
-        title: "Voucher na masaż lub rytuał",
-        need: "Klienci szukają eleganckiego prezentu i chcą wygodnie rozliczać kwotę.",
-        scene: "spa",
-        sceneCaption: "Voucher kwotowy · kod QR w telefonie",
-        logoText: "GR",
-        brandName: "Rytuał i Oddech",
-        clientLine: "Voucher · 350 zł",
-        mode: "coupon",
-        voucherTitle: "Saldo: 200 zł z 350 zł",
-        voucherSub: "Odliczane przy kolejnych wizytach",
-        code: "SPA-350",
-        rewardText: "Obdarowany pokazuje kod QR na wizycie, a Ty odliczasz kwotę w panelu.",
-        note: "Przejrzyste rozliczanie bonów podarunkowych bez papieru.",
-        theme: { light: true, bg: "linear-gradient(155deg,#FDFBFC,#F3ECF4)", sceneBg: "#F5EFF6", fg: "#201723", muted: "rgba(32,23,35,.55)", accent: "#8A5A7E", accentInk: "#FFFFFF", border: "#DECFE0", radius: "10px" }
-      },
-      {
-        tag: "Polecenia · Pro",
-        type: "Postęp",
-        title: "Polecenia od stałych klientów",
-        need: "W usługach gabinetowych najlepsze polecenia pochodzą od zadowolonych osób.",
-        scene: "spa",
-        sceneCaption: "Program poleceń · bonus po 1. wizycie",
-        logoText: "GR",
-        brandName: "Rytuał i Oddech",
-        clientLine: "Polecenia Joanny · 1/2 do bonusu",
-        mode: "meter",
-        meterText: "1 / 2 polecenia do nagrody",
-        percent: 50,
-        rewardText: "Znajomy z linku dostaje prezent na start, a polecający bonus po jego wizycie.",
-        note: "Naturalny wzrost nowych wizyt bez płatnych reklam.",
-        theme: { bg: "linear-gradient(155deg,#1A1520,#0E0B12)", sceneBg: "#15111A", fg: "#FAF7FC", accent: "#DFB299", accentInk: "#1A1520", border: "rgba(223,178,153,.35)", radius: "50%" }
-      }
-    ],
-    piekarnia: [
-      {
-        tag: "Piekarnia",
-        type: "Pieczątki",
-        title: "Świeże wypieki na codzienne śniadania",
-        need: "Chcesz, aby klienci wracali do Ciebie po świeże pieczywo zamiast do marketu.",
-        scene: "bakery",
-        sceneCaption: "Piekarnia · zakwas, bułki i poranne wypieki",
-        logoText: "ZP",
-        brandName: "Złoty Zakwas",
-        clientLine: "Paweł · karta wypieków",
-        mode: "stamps",
-        total: 8,
-        done: 6,
-        rewardAt: 8,
-        stampMark: "🥐",
-        rewardText: "6/8 wizyt · 8. wizyta: bochenek chleba lub wypiek gratis.",
-        note: "Ciepłe złoto i ciemny karmel — zapach świeżych wypieków.",
-        theme: { bg: "linear-gradient(155deg,#251B12,#140E09)", sceneBg: "#1E150E", fg: "#FFF9F0", accent: "#E6BC6E", accentInk: "#22180F", border: "rgba(230,188,110,.35)", radius: "10px", stampShape: "50%" }
-      },
-      {
-        tag: "Bez smartfona",
-        type: "Numer tel.",
-        title: "Obsługa osób bez telefonu z aplikacją",
-        need: "Część stałych klientów nie ma smartfona albo nie chce korzystać z kodów QR.",
-        scene: "bakery",
-        sceneCaption: "Panel lokalu · wyszukiwanie po numerze telefonu",
-        logoText: "ZP",
-        brandName: "Złoty Zakwas",
-        clientLine: "Maria · bez smartfona (SMS / tel.)",
-        mode: "coupon",
-        voucherTitle: "Karta po numerze telefonu",
-        voucherSub: "Nabijasz pieczątkę z listy w panelu",
-        code: "TEL-502",
-        rewardText: "Zakładasz kartę w panelu i szukasz klienta po numerze — bez aplikacji po jego stronie.",
-        note: "Rozwiązanie dla starszych lub mniej technicznych klientów.",
-        theme: { light: true, bg: "linear-gradient(155deg,#FFFDF8,#F5EDE0)", sceneBg: "#F7EFE3", fg: "#251B12", muted: "rgba(37,27,18,.55)", accent: "#B57928", accentInk: "#FFFFFF", border: "#E3D3BA", radius: "10px" }
-      },
-      {
-        tag: "Cukiernia",
-        type: "Próg kwotowy",
-        title: "Nagrody przy większych zakupach",
-        need: "Przy większych zakupach słodkości lub zamówieniach lepiej liczyć próg kwotowy.",
-        scene: "bakery",
-        sceneCaption: "Cukiernia · ciasta, monoporcje i zestawy",
-        logoText: "CS",
-        brandName: "Słodka Pracownia",
-        clientLine: "Ewelina · karta zakupowa",
-        mode: "meter",
-        meterText: "150 zł / 200 zł do nagrody",
-        percent: 75,
-        rewardText: "Po osiągnięciu 200 zł: rabat na kolejne zakupy lub zestaw słodkości.",
-        note: "Przejrzysty próg kwotowy dopasowany do większego koszyka.",
-        theme: { bg: "linear-gradient(155deg,#1E1610,#110C09)", sceneBg: "#17110C", fg: "#FFF8F0", accent: "#E6BC6E", accentInk: "#1E1610", border: "rgba(230,188,110,.35)", radius: "50%" }
-      }
-    ],
-    myjnia: [
-      {
-        tag: "Myjnia",
-        type: "Pieczątki",
-        title: "Regularne mycie auta w jednym miejscu",
-        need: "Kierowcy myją auto przypadkowo, gdy nie mają powodu wrócić w to samo miejsce.",
-        scene: "car",
-        sceneCaption: "Myjnia · czyste nadwozie i wnętrze",
-        logoText: "MC",
-        brandName: "Myjnia Czysty Tor",
-        clientLine: "Kamil · karta kierowcy",
-        mode: "stamps",
-        total: 6,
-        done: 4,
-        rewardAt: 6,
-        stampMark: "🚗",
-        rewardText: "4/6 myć · 6. mycie z woskowaniem lub odkurzaniem wnętrza gratis.",
-        note: "Chłodny błękit i stalowy granat — czytelny styl motoryzacyjny.",
-        theme: { bg: "linear-gradient(155deg,#121D26,#0A1016)", sceneBg: "#0E171E", fg: "#F3F9FD", accent: "#6EBCE6", accentInk: "#0C161E", border: "rgba(110,188,230,.35)", radius: "10px", stampShape: "50%" }
-      },
-      {
-        tag: "Warsztat",
-        type: "Próg kwotowy",
-        title: "Serwis, opony i przeglądy",
-        need: "Wizyty w warsztacie są rzadsze, ale kwoty za usługi serwisowe są wyższe.",
-        scene: "car",
-        sceneCaption: "Warsztat · serwis, wymiana opon i klimatyzacja",
-        logoText: "WS",
-        brandName: "Warsztat Pełen Obrotów",
-        clientLine: "Robert · karta serwisowa",
-        mode: "meter",
-        meterText: "700 zł / 1000 zł na karcie",
-        percent: 70,
-        rewardText: "Po 1000 zł: rabat na wymianę opon, ozonowanie lub przegląd ustawiony w panelu.",
-        note: "Dopasowane do wyższych kwot usług warsztatowych.",
-        theme: { light: true, bg: "linear-gradient(155deg,#F8FBFD,#EAF1F7)", sceneBg: "#EDF3F8", fg: "#121D26", muted: "rgba(18,29,38,.55)", accent: "#26739E", accentInk: "#FFFFFF", border: "#C9DAE8", radius: "8px" }
-      },
-      {
-        tag: "Voucher QR · Pro",
-        type: "Voucher QR",
-        title: "Bon na mycie lub detailing",
-        need: "Klienci szukają praktycznego prezentu dla kierowcy na urodziny lub święta.",
-        scene: "car",
-        sceneCaption: "Voucher kwotowy · kod QR w telefonie",
-        logoText: "MC",
-        brandName: "Myjnia Czysty Tor",
-        clientLine: "Voucher · 200 zł",
-        mode: "coupon",
-        voucherTitle: "Saldo: 120 zł z 200 zł",
-        voucherSub: "Odliczane przy kolejnych wizytach",
-        code: "AUTO200",
-        rewardText: "Kierowca pokazuje kod QR przy kasie, a obsługa odlicza wartość usługi.",
-        note: "Praktyczny bon prezentowy z bieżącym podglądem salda.",
-        theme: { bg: "linear-gradient(155deg,#0F1820,#080D12)", sceneBg: "#0B1218", fg: "#F3F9FD", accent: "#6EBCE6", accentInk: "#0F1820", border: "rgba(110,188,230,.35)", radius: "50%" }
-      }
-    ],
-    silownia: [
-      {
-        tag: "Siłownia i fitness",
-        type: "Pieczątki",
-        title: "Systematyczność i regularne wejścia",
-        need: "Klubowicze łatwo tracą rytm — widoczny postęp pomaga wracać częściej.",
-        scene: "gym",
-        sceneCaption: "Siłownia i studio fitness · trening siłowy i kondycyjny",
-        logoText: "SF",
-        brandName: "Forma i Ruch",
-        clientLine: "Dawid · karta treningowa",
-        mode: "stamps",
-        total: 10,
-        done: 7,
-        rewardAt: 10,
-        stampMark: "⚡",
-        rewardText: "7/10 wejść · po 10. wejściu: napój izotoniczny/szejk lub rabat na kolejny miesiąc.",
-        note: "Energiczna zieleń i ciemny grafit pod klimat klubu sportowego.",
-        theme: { bg: "linear-gradient(155deg,#161C14,#0C100B)", sceneBg: "#121710", fg: "#F6FBF3", accent: "#A4D868", accentInk: "#131A10", border: "rgba(164,216,104,.35)", radius: "10px", stampShape: "50%" }
-      },
-      {
-        tag: "Polecenia · Pro",
-        type: "Polecenia",
-        title: "Przyprowadź znajomego na trening",
-        need: "Trening ze znajomym daje większą motywację i pomaga przyciągnąć nowe osoby.",
-        scene: "gym",
-        sceneCaption: "Program poleceń · link dla znajomego",
-        logoText: "SF",
-        brandName: "Forma i Ruch",
-        clientLine: "Dawid poleca · 1 znajomy z linku",
-        mode: "coupon",
-        voucherTitle: "Bonus po 1. wizycie znajomego",
-        voucherSub: "Znajomy dostaje powitanie na start",
-        code: "TRENING",
-        rewardText: "Po pierwszym wejściu znajomego z linku nagroda pojawia się na karcie.",
-        note: "Prosty mechanizm poleceń w klubie fitness lub studiu treningowym.",
-        theme: { light: true, bg: "linear-gradient(155deg,#FAFDF8,#EEF6EA)", sceneBg: "#F1F8ED", fg: "#161C14", muted: "rgba(22,28,20,.55)", accent: "#4E8A1E", accentInk: "#FFFFFF", border: "#CFE2C3", radius: "10px" }
-      },
-      {
-        tag: "Studio zajęć",
-        type: "Postęp",
-        title: "Czytelny licznik wejść w pakiecie",
-        need: "Trener i klient od razu widzą aktualny postęp bez papierowych tabel.",
-        scene: "gym",
-        sceneCaption: "Studio ruchu · zajęcia i treningi indywidualne",
-        logoText: "SR",
-        brandName: "Studio Ruchu",
-        clientLine: "Patrycja · pakiet 8 zajęć",
-        mode: "meter",
-        meterText: "6 / 8 zajęć zaliczonych",
-        percent: 75,
-        rewardText: "Po ukończeniu serii: bonusowa wejściówka lub nagroda ustawiona w panelu.",
-        note: "Szybki podgląd stanu w panelu na telefonie, tablecie lub komputerze.",
-        theme: { bg: "linear-gradient(155deg,#121811,#0A0D09)", sceneBg: "#0E130D", fg: "#F6FBF3", accent: "#A4D868", accentInk: "#121811", border: "rgba(164,216,104,.35)", radius: "50%" }
-      }
-    ]
   };
 
-  const chipsEl = document.getElementById("industryChips");
-  const scenariosEl = document.getElementById("industryScenarios");
+  const chipsEl = document.getElementById('industryChips');
+  const mediaEl = document.getElementById('showcaseMedia');
+  const imgEl = document.getElementById('showcaseImg');
+  const missingEl = document.getElementById('showcaseMissing');
+  const colsEl = document.getElementById('showcaseCols');
 
   function renderIndustry(key) {
-    const list = DATA[key];
-    if (!list || !scenariosEl) return;
-    scenariosEl.innerHTML = list.map((v) => `
-      <article class="scenario">
-        <div>
-          <div class="scenario__meta">
-            <span class="scenario__tag">${v.tag}</span>
-            <span class="scenario__type">${v.type}</span>
-          </div>
-          <h3>${v.title}</h3>
-          <p class="scenario__need">${v.need}</p>
-          ${renderSampleCard(v)}
-        </div>
-        <div class="scenario__note"><b>Dlaczego tak:</b> ${v.note}</div>
-      </article>
-    `).join("");
+    const data = INDUSTRIES[key];
+    if (!data || !imgEl || !colsEl) return;
+
+    const src = 'img/' + key + EXT;
+    mediaEl.classList.remove('has-error');
+    imgEl.classList.add('is-loading');
+
+    imgEl.onload = function() {
+      imgEl.classList.remove('is-loading');
+    };
+    imgEl.onerror = function() {
+      imgEl.classList.remove('is-loading');
+      mediaEl.classList.add('has-error');
+      missingEl.textContent = 'Brak pliku: ' + src;
+    };
+
+    imgEl.src = src;
+    imgEl.alt = data.alt;
+
+    colsEl.innerHTML = data.items.map(function(item) {
+      const badgeCls = item.plan === 'Start' ? 'showcase__badge showcase__badge--start' : 'showcase__badge';
+      return (
+        '<article class="showcase__item">' +
+          '<div class="showcase__top">' +
+            '<span class="showcase__num">' + item.label + '</span>' +
+            '<span class="' + badgeCls + '">' + item.plan + '</span>' +
+          '</div>' +
+          '<h3>' + item.title + '</h3>' +
+          '<p>' + item.desc + '</p>' +
+        '</article>'
+      );
+    }).join('');
   }
 
   if (chipsEl) {
-    chipsEl.addEventListener("click", (e) => {
-      const btn = e.target.closest(".chip");
+    chipsEl.addEventListener('click', function(e) {
+      const btn = e.target.closest('.chip');
       if (!btn) return;
-      chipsEl.querySelectorAll(".chip").forEach((c) => c.classList.remove("is-active"));
-      btn.classList.add("is-active");
+      chipsEl.querySelectorAll('.chip').forEach(function(c) {
+        c.classList.remove('is-active');
+        c.setAttribute('aria-selected', 'false');
+      });
+      btn.classList.add('is-active');
+      btn.setAttribute('aria-selected', 'true');
       renderIndustry(btn.dataset.industry);
     });
-    renderIndustry("sklep");
+
+    window.addEventListener('load', function() {
+      Object.keys(INDUSTRIES).forEach(function(k) {
+        if (k === 'paznokcie') return;
+        const pre = new Image();
+        pre.src = 'img/' + k + EXT;
+      });
+    });
+
+    renderIndustry('paznokcie');
   }
 })();
 </script>
