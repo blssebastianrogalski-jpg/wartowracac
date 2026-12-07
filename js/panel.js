@@ -20,6 +20,14 @@
     inne: { stamp_mode: 'visit', stamps_goal: 10, rewards: [{ at: 10, label: 'Nagroda' }] }
   };
 
+  const PUSH_AUDIENCES = [
+    ['all', 'Wszyscy z powiadomieniami'],
+    ['near_reward', 'Blisko nagrody (1–2 pieczątki)'],
+    ['reward_ready', 'Gotowa nagroda do odbioru'],
+    ['birthday_today', 'Mają dziś urodziny'],
+    ['inactive_30d', 'Brak wizyty ponad 30 dni']
+  ];
+
   const S = { user: null, list: [], biz: null, role: null, info: null, view: 'clients', query: '' };
 
   // ---------- start i logowanie ----------
@@ -288,6 +296,7 @@
       '<div class="lcard"><div class="lcard__top"><div class="lcard__logo">' + esc(initials(c.name)) + '</div><div class="grow"><div class="lcard__name">' + esc(c.name) + (c.bday_today ? ' 🎂' : '') + '</div><div class="lcard__who">' +
       esc([c.phone, c.bday_day ? 'urodziny ' + fmtBday(c.bday_day, c.bday_month) : '', c.cards_completed ? 'pełnych kart: ' + c.cards_completed : ''].filter(Boolean).join(' · ')) + '</div></div></div>' +
       stampGrid(b, c.stamps, prevStamps) + '<div class="lcard__msg">' + esc(p.head) + '</div></div>' +
+      (c.notes ? '<div class="box"><b class="small">Notatka o kliencie</b><p class="small" style="margin:6px 0 0;white-space:pre-line">' + esc(c.notes) + '</p></div>' : '') +
       '<div id="refCard"></div>' +
       (share ? '<div class="box box--accent"><b>Wyślij klientowi link do karty</b><p class="small">Po kliknięciu karta otworzy się w jego telefonie.</p><div class="row"><a class="btn btn--primary" href="sms:' + esc((c.phone || '').replace(/\s/g, '')) + '?&body=' + encodeURIComponent(smsBody) + '">Wyślij SMS</a><button class="btn" id="copy">Kopiuj link</button></div></div>' : '') +
       (bday ? '<div class="box box--accent"><b>🎂 Dziś urodziny!</b><p class="small">Prezent: ' + esc(b.bday_reward) + '</p><button class="btn btn--accent" id="bday">Wydaj prezent urodzinowy</button></div>' : '') +
@@ -297,6 +306,13 @@
         ? '<form class="box" id="amount"><label>Kwota zakupu (zł) <span class="hint">1 pieczątka za każde ' + fmtMoney(b.amount_per_stamp) + '</span><input name="a" type="number" inputmode="decimal" min="0" step="0.01" required></label><button class="btn btn--accent btn--big btn--block">Dodaj pieczątki</button><button class="btn btn--sm" type="button" data-add="1">albo +1 pieczątka ręcznie</button></form>'
         : '<div class="box"><button class="btn btn--accent btn--big btn--block" data-add="1">+1 pieczątka</button><div class="row"><button class="btn btn--sm" data-add="2">+2</button><button class="btn btn--sm" data-add="3">+3</button></div></div>')) +
       (lastStamp ? '<button class="btn btn--sm btn--ghost" id="undo">Cofnij ostatnią pieczątkę</button>' : '') +
+      (S.canStamp ? '<details class="box" id="editCardDetails"><summary><b>Edytuj dane i notatkę</b></summary><form class="stack" id="editCardForm" style="margin-top:10px">' +
+        '<label>Imię<input name="name" type="text" maxlength="80" required value="' + esc(c.name) + '"></label>' +
+        '<label>Telefon<input name="phone" type="tel" maxlength="30" value="' + esc(c.phone || '') + '"></label>' +
+        '<label>Urodziny <span class="hint">Opcjonalnie.</span></label>' + bdaySelects(c.bday_day, c.bday_month) +
+        '<label>Notatka wewnętrzna <span class="hint">Np. ulubiony kształt paznokci lub uczulenia.</span><textarea name="notes" maxlength="500" rows="2">' + esc(c.notes || '') + '</textarea></label>' +
+        '<button class="btn btn--primary btn--sm" type="submit">Zapisz dane klienta</button>' +
+        '</form></details>' : '') +
       '<details class="box"><summary><b>Historia</b></summary><div class="stack small">' + (c.visits.length ? c.visits.map((v) => '<div class="row row--between"><span>' + esc(visitText(v)) + '</span><span class="muted">' + fmtShort(v.created_at) + '</span></div>').join('') : '<p class="muted">Brak wpisów.</p>') + '</div></details>' +
       '<p class="small muted">Kod karty: <b>' + esc(c.code) + '</b></p>' +
       (S.role === 'owner' ? '<button class="btn btn--sm btn--danger" id="del">Usuń kartę</button>' : '');
@@ -319,6 +335,28 @@
     const bd = $('#bday'); if (bd) bd.addEventListener('click', () => act('use_birthday', { p_card: id }, 'Prezent urodzinowy wydany'));
     const un = $('#undo'); if (un) un.addEventListener('click', () => act('undo_stamp', { p_card: id }, 'Cofnięto ostatnią pieczątkę'));
     const cp = $('#copy'); if (cp) cp.addEventListener('click', () => navigator.clipboard.writeText(share).then(() => toast('Link skopiowany')));
+    const ef = $('#editCardForm');
+    if (ef) ef.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = new FormData(ef);
+      const saveBtn = ef.querySelector('button[type=submit]');
+      saveBtn.disabled = true;
+      try {
+        await rpc('update_card_details', {
+          p_card: id,
+          p_name: String(f.get('name') || '').trim(),
+          p_phone: String(f.get('phone') || '').trim(),
+          p_day: +f.get('day') || null,
+          p_month: +f.get('month') || null,
+          p_notes: String(f.get('notes') || '').trim()
+        });
+        toast('Dane klienta zapisane');
+        showCard(id, c.stamps);
+      } catch (ex) {
+        toast(ex.message, true);
+        saveBtn.disabled = false;
+      }
+    });
     const del = $('#del');
     if (del) del.addEventListener('click', async () => {
       if (!confirm('Usunąć kartę ' + c.name + ' razem z historią? Tego nie da się cofnąć.')) return;
@@ -815,9 +853,12 @@
       '<h1>Powiadomienia Web Push</h1>' +
       '<p class="small muted">Wiadomość trafi do klientów <b>' + esc(S.biz.name) + '</b>, którzy włączyli powiadomienia na swojej karcie.</p>' +
       '<div style="margin:12px 0;padding:10px 12px;border-radius:10px;background:#F6F3EC;border:1px solid #E2DDD3;font-size:.86rem;color:#3E3A33;">' +
-      'Aktywni odbiorcy powiadomień: <strong id="pushActiveCount">…</strong>' +
+      'Aktywni odbiorcy w wybranej grupie: <strong id="pushActiveCount">…</strong>' +
       '</div>' +
       '<form class="box stack" id="pushForm" novalidate>' +
+      '<label>Grupa odbiorców<select name="audience" id="pushAudience">' +
+      PUSH_AUDIENCES.map((a) => '<option value="' + a[0] + '">' + a[1] + '</option>').join('') +
+      '</select></label>' +
       '<label>Tytuł powiadomienia<input name="title" type="text" maxlength="80" required placeholder="np. Wolne terminy na manicure w tym tygodniu"></label>' +
       '<label>Treść wiadomości<textarea name="body" maxlength="240" rows="3" required placeholder="np. Zapisz się teraz i odbierz +1 pieczątkę za wizytę!"></textarea></label>' +
       '<label>Link po kliknięciu (opcjonalnie)<input name="url" type="url" value="' + esc(cardUrl(S.biz.slug)) + '"></label>' +
@@ -825,20 +866,46 @@
       '<button class="btn btn--accent btn--big btn--block" type="submit">Wyślij powiadomienie</button>' +
       '</form>';
 
-    const updatePushCount = () => {
+    let audienceCounts = null;
+
+    const renderAudienceCount = () => {
       const el = $('#pushActiveCount');
-      if (!el || !S.biz?.id) return;
-      rpc('push_subscribers_count', { p_business: S.biz.id })
-        .then((n) => {
-          if ($('#pushActiveCount')) $('#pushActiveCount').textContent = String(n ?? 0);
-        })
-        .catch(() => {
-          if ($('#pushActiveCount')) $('#pushActiveCount').textContent = '0';
-        });
+      const sel = $('#pushAudience');
+      if (!el || !sel) return;
+      const key = sel.value || 'all';
+      if (audienceCounts && typeof audienceCounts[key] === 'number') {
+        el.textContent = String(audienceCounts[key]);
+      } else if (audienceCounts && typeof audienceCounts.all === 'number' && key === 'all') {
+        el.textContent = String(audienceCounts.all);
+      } else {
+        el.textContent = '0';
+      }
     };
 
-    updatePushCount();
+    const refreshCounts = async () => {
+      const el = $('#pushActiveCount');
+      if (!el || !S.biz?.id) return;
+      try {
+        const res = await rpc('push_audience_counts', { p_business: S.biz.id });
+        if (res && typeof res === 'object') {
+          audienceCounts = res;
+          renderAudienceCount();
+          return;
+        }
+      } catch (e) {}
+      try {
+        const fallback = await rpc('push_subscribers_count', { p_business: S.biz.id });
+        audienceCounts = { all: Number(fallback ?? 0) };
+        renderAudienceCount();
+      } catch (e) {
+        audienceCounts = { all: 0 };
+        renderAudienceCount();
+      }
+    };
 
+    refreshCounts();
+
+    $('#pushAudience').addEventListener('change', renderAudienceCount);
     $('#back').addEventListener('click', () => go('more'));
 
     $('#pushForm').addEventListener('submit', async (e) => {
@@ -846,6 +913,7 @@
       const f = e.target;
       const err = $('#pushErr');
       const btn = f.querySelector('button[type=submit]');
+      const audience = String(f.audience.value || 'all');
       const title = String(f.title.value || '').trim();
       const body = String(f.body.value || '').trim();
       const url = String(f.url.value || '').trim();
@@ -858,6 +926,7 @@
       try {
         const res = await W.fn('send-push', {
           business_id: S.biz.id,
+          audience,
           title,
           body,
           url: url || cardUrl(S.biz.slug)
@@ -865,8 +934,9 @@
         const sent = res && typeof res.sent === 'number' ? ' (wysłano: ' + res.sent + ')' : '';
         toast('Powiadomienie wysłane' + sent);
         f.reset();
+        f.audience.value = audience;
         f.url.value = cardUrl(S.biz.slug);
-        updatePushCount();
+        refreshCounts();
       } catch (ex) {
         err.textContent = ex.message || 'Nie udało się wysłać powiadomienia.';
       } finally {
