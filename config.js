@@ -11,6 +11,3 @@ window.APP_CONFIG = {
   // klucz publiczny VAPID do powiadomień Web Push (klucz prywatny jest tylko w sekretach Supabase)
   VAPID_PUBLIC_KEY: 'BEPS6kTeb3-88s0NG15xbMgR_ghZ7w86cplgdxMuNABkrnSnhriXwArUEFbRjg7ILsCTaGjTuj2USKnGhr3p234'
 };
-```[cite: 16, 20]
-
-Po zapisaniu kliknij **Commit changes**, a potem odśwież `wartowracac.pl/panel.html` w trybie incognito (`Ctrl + Shift + N`) i sprawdź, czy zakładanie konta przechodzi bez błędu **Invalid API key**[cite: 16]. Daj znać, jak poszło!
