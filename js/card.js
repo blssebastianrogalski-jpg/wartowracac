@@ -1,6 +1,6 @@
 // Karta klienta: dołączenie do programu lokalu, podgląd pieczątek i voucher podarunkowy (?v=).
 (function () {
-  const { rpc, fn, esc, fmtMoney, $, $$, applyTheme, logoHtml, ICON, stampGrid, progress, rewardsList, redeemedNow, qrSvg, fmtShort, visitText, bdaySelects, toast, giftHtml, voucherEventText, fmtDate, cardUrl, stampsWord, shareLink } = window.WW;
+  const { rpc, fn, esc, fmtMoney, $, $$, applyTheme, logoHtml, ICON, stampGrid, progress, rewardsList, redeemedNow, qrSvg, fmtShort, visitText, bdaySelects, toast, giftHtml, voucherEventText, fmtDate, cardUrl, stampsWord, shareLink, CFG } = window.WW;
   const main = $('#main');
   const STORE = 'ww.cards';   // { slug: token }
   const LAST = 'ww.last';
@@ -14,6 +14,66 @@
 
   let current = null; // { card, business }
   let poll;
+
+  function urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const rawData = atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+    return outputArray;
+  }
+
+  function getCardToken(b, card) {
+    return (card && card.token) || store.all()[b.slug] || null;
+  }
+
+  async function syncPushSubscription(b, card, interactive) {
+    const vapidKey = CFG && CFG.VAPID_PUBLIC_KEY;
+    if (!vapidKey || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+      if (interactive) toast('Przeglądarka nie obsługuje powiadomień push.', true);
+      return false;
+    }
+    const cardToken = getCardToken(b, card);
+    if (!cardToken) {
+      if (interactive) toast('Brak tokenu karty do zapisania powiadomień.', true);
+      return false;
+    }
+
+    let permission = Notification.permission;
+    if (interactive && permission === 'default') {
+      permission = await Notification.requestPermission();
+    }
+    if (permission !== 'granted') {
+      if (interactive) toast('Powiadomienia są zablokowane w przeglądarce.', true);
+      return false;
+    }
+
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub && interactive) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(vapidKey)
+      });
+    }
+    if (!sub) return false;
+
+    const json = sub.toJSON ? sub.toJSON() : {};
+    const endpoint = sub.endpoint || json.endpoint;
+    const p256dh = (json.keys && json.keys.p256dh) || '';
+    const auth = (json.keys && json.keys.auth) || '';
+    if (!endpoint || !p256dh || !auth) return false;
+
+    await rpc('save_push_subscription', {
+      p_card_token: cardToken,
+      p_endpoint: endpoint,
+      p_p256dh: p256dh,
+      p_auth: auth,
+      p_user_agent: navigator.userAgent || null
+    });
+    return true;
+  }
 
   async function start() {
     const q = new URLSearchParams(location.search);
@@ -34,14 +94,17 @@
       if (token) {
         const res = await rpc('get_my_card', { p_token: token });
         if (!res) return message('Nie znaleziono karty', 'Link jest nieaktualny. Poproś obsługę lokalu o nowy.');
+        res.card.token = res.card.token || token;
         store.set(res.business.slug, token);
         history.replaceState(null, '', '?l=' + encodeURIComponent(res.business.slug));
         return showCard(res);
       }
       const target = slug || store.last();
       if (target && store.all()[target]) {
-        const res = await rpc('get_my_card', { p_token: store.all()[target] });
+        const savedToken = store.all()[target];
+        const res = await rpc('get_my_card', { p_token: savedToken });
         if (res) {
+          res.card.token = res.card.token || savedToken;
           if (ref && slug === target) {
             history.replaceState(null, '', '?l=' + encodeURIComponent(slug));
             if (res.card.code !== ref) setTimeout(() => toast('Masz już kartę w tym lokalu. Polecenie jest dla nowych klientów.'), 300);
@@ -122,6 +185,14 @@
     });
   }
 
+  function pushBox(b, card) {
+    if (!CFG || !CFG.VAPID_PUBLIC_KEY || !('PushManager' in window) || !('Notification' in window)) return '';
+    const active = Notification.permission === 'granted';
+    return '<div class="box"><h3>Powiadomienia z lokalu</h3>' +
+      '<p class="small muted">' + (active ? 'Powiadomienia są aktywne — poinformujemy Cię o nowościach, promocjach i pieczątkach.' : 'Włącz powiadomienia, aby otrzymywać przypomnienia i oferty od ' + esc(b.name) + '.') + '</p>' +
+      '<button class="btn ' + (active ? '' : 'btn--accent') + ' btn--block" type="button" id="pushBtn">' + (active ? 'Powiadomienia aktywne ✓' : 'Włącz powiadomienia') + '</button></div>';
+  }
+
   function showCard(res, fresh) {
     const prev = current && current.card.id === res.card.id ? current.card.stamps : null;
     current = res;
@@ -151,6 +222,7 @@
       '<div class="box"><h3 class="center">Pokaż ten kod przy kasie</h3><div class="qr">' + qrSvg(card.code) + '</div><div class="code">' + esc(card.code) + '</div></div>' +
       '<div id="refBox"></div>' +
       '<div class="box"><h3>Nagrody</h3>' + rewardsList(b, card, redeemedNow(card)) + '</div>' +
+      pushBox(b, card) +
       (links.length ? '<div class="links">' + links.map((l) => '<a class="link-tile" href="' + esc(l[1]) + '" target="_blank" rel="noopener">' + l[2] + esc(l[0]) + '</a>').join('') + '</div>' : '') +
       installBox() +
       (card.visits.length ? '<details class="box"><summary><b>Historia</b></summary><div class="stack small">' + card.visits.map((v) => '<div class="row row--between"><span>' + esc(visitText(v)) + '</span><span class="muted">' + fmtShort(v.created_at) + '</span></div>').join('') + '</div></details>' : '') +
@@ -158,6 +230,25 @@
 
     const all = $('#all');
     if (all) all.addEventListener('click', (e) => { e.preventDefault(); try { localStorage.removeItem(LAST); } catch (x) {} history.pushState(null, '', './'); showList(); });
+    const pushBtn = $('#pushBtn');
+    if (pushBtn) {
+      if (Notification.permission === 'granted') syncPushSubscription(b, card, false).catch(() => {});
+      pushBtn.addEventListener('click', async () => {
+        pushBtn.disabled = true;
+        try {
+          const ok = await syncPushSubscription(b, card, true);
+          if (ok) {
+            pushBtn.textContent = 'Powiadomienia aktywne ✓';
+            pushBtn.classList.remove('btn--accent');
+            toast('Powiadomienia włączone');
+          }
+        } catch (ex) {
+          toast(ex.message || 'Nie udało się zapisać powiadomień.', true);
+        } finally {
+          pushBtn.disabled = false;
+        }
+      });
+    }
     bindInstall();
     if (prev != null && card.stamps > prev) toast(card.visits[0] && card.visits[0].kind === 'referral' ? 'Pieczątka za polecenie! Dziękujemy 🎉' : 'Nowa pieczątka! 🎉');
     loadRef(res);
