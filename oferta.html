@@ -42,22 +42,45 @@ p { margin: 0; }
 .hero .ctas { display: flex; gap: 12px; flex-wrap: wrap; }
 .hero .note { margin-top: 14px; font-size: .9rem; opacity: .65; }
 
-/* Makieta karty w hero */
-.phone { justify-self: center; width: 280px; background: #0b0a09; border-radius: 36px; padding: 14px; box-shadow: 0 30px 60px rgba(0,0,0,.45), inset 0 0 0 2px #2a2622; }
+/* Interaktywna makieta karty w hero */
+.demo-stage { justify-self: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.demo-tabs { display: inline-flex; background: #1E1A17; border: 1px solid #2E2925; border-radius: 999px; padding: 4px; gap: 4px; }
+.demo-tab { background: transparent; border: none; color: rgba(255,255,255,.72); font-family: inherit; font-weight: 800; font-size: .78rem; padding: 6px 12px; border-radius: 999px; cursor: pointer; transition: background .15s ease, color .15s ease; }
+.demo-tab.is-active { background: var(--gold); color: #1A1407; }
+
+.phone { width: 292px; background: #0b0a09; border-radius: 36px; padding: 14px; box-shadow: 0 30px 60px rgba(0,0,0,.45), inset 0 0 0 2px #2a2622; }
 .screen { background: var(--bg); border-radius: 26px; padding: 16px; color: var(--text); }
-.mcard { background: #3A1F2B; color: #fff; border-radius: 18px; padding: 16px; }
+.mcard { background: #3A1F2B; color: #fff; border-radius: 18px; padding: 16px; transition: background .25s ease; }
+.mcard.is-voucher { background: #163329; }
 .mcard__top { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
 .mcard__logo { width: 36px; height: 36px; border-radius: 10px; background: #F2B8C6; color: #3A1F2B; display: grid; place-items: center; font-weight: 800; }
+.mcard.is-voucher .mcard__logo { background: var(--gold); color: #1A1407; }
 .mcard b { display: block; font-size: .95rem; }
 .mcard small { opacity: .75; font-size: .78rem; }
 .stamps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
-.st { aspect-ratio: 1; border-radius: 50%; border: 2px dashed rgba(255,255,255,.35); display: grid; place-items: center; font-size: .7rem; opacity: .9; }
+.st { aspect-ratio: 1; border-radius: 50%; border: 2px dashed rgba(255,255,255,.35); display: grid; place-items: center; font-size: .7rem; opacity: .9; transition: transform .2s ease, background .2s ease; }
 .st.on { border: none; background: #F2B8C6; color: #3A1F2B; font-weight: 800; }
 .st.gift { border: 2px solid #F2B8C6; }
+.st.gift.on { background: var(--gold); color: #1A1407; border: none; }
+.st.pop { transform: scale(1.22); }
 .mcard p { margin-top: 12px; font-weight: 800; font-size: .85rem; }
+.mcard p.reward-hit { color: var(--gold); }
+
+.vbalance { background: rgba(255,255,255,.08); border: 1px dashed rgba(224,179,84,.55); border-radius: 14px; padding: 12px; text-align: center; }
+.vbalance strong { display: block; font-size: 1.55rem; color: var(--gold); line-height: 1.1; }
+.vbalance span { font-size: .76rem; opacity: .8; }
+
 .qr { margin-top: 12px; background: #fff; border-radius: 14px; padding: 12px; text-align: center; font-size: .78rem; color: var(--muted); }
-.qr i { display: block; width: 104px; height: 104px; margin: 6px auto; }
+.qr i { display: block; width: 96px; height: 96px; margin: 6px auto; }
 .qr i svg { width: 100%; height: 100%; display: block; }
+
+.demo-controls { display: flex; gap: 8px; width: 292px; }
+.demo-act { flex: 1; background: var(--gold); color: #1A1407; border: none; border-radius: 12px; padding: 11px 14px; font-family: inherit; font-weight: 800; font-size: .88rem; cursor: pointer; transition: transform .1s ease, background .15s ease; }
+.demo-act:hover { background: #ebc26a; }
+.demo-act:active { transform: scale(.98); }
+.demo-reset { background: #1E1A17; color: rgba(255,255,255,.8); border: 1px solid #2E2925; border-radius: 12px; padding: 11px 12px; font-family: inherit; font-weight: 700; font-size: .82rem; cursor: pointer; }
+.demo-reset:hover { color: #fff; border-color: rgba(255,255,255,.35); }
+.demo-caption { font-size: .78rem; color: rgba(255,255,255,.65); text-align: center; }
 
 /* Sekcje */
 section { padding: 72px 0; }
@@ -66,7 +89,7 @@ section h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 800; max-width:
 .sub { color: var(--muted); margin-top: 12px; max-width: 44em; font-size: 1.05rem; }
 .box { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 24px; }
 
-/* Klikalne branże + podgląd 3 ekranów */
+/* Klikalne branże + podgląd 3 ekranów (bez rozciągania!) */
 .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
 .chip {
   background: var(--card);
@@ -101,22 +124,18 @@ section h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 800; max-width:
   border-radius: 16px;
   overflow: hidden;
   background: #F1EDE5;
-  aspect-ratio: 16 / 9;
   border: 1px solid var(--line);
 }
 .showcase__media img {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  height: auto;
   display: block;
   transition: opacity .22s ease;
 }
 .showcase__media img.is-loading { opacity: .25; }
 .showcase__missing {
   display: none;
-  position: absolute;
-  inset: 0;
-  padding: 24px;
+  padding: 48px 24px;
   align-items: center;
   justify-content: center;
   text-align: center;
@@ -279,18 +298,42 @@ footer a:hover { color: #fff; }
         </div>
         <p class="note">Bez karty płatniczej. Gotowe w 10 minut.</p>
       </div>
-      <div class="phone" aria-hidden="true">
-        <div class="screen">
-          <div class="mcard">
-            <div class="mcard__top"><div class="mcard__logo">N</div><div><b>Studio Paznokci Nela</b><small>Anna · karta stałej klientki</small></div></div>
-            <div class="stamps">
-              <div class="st on">✓</div><div class="st on">✓</div><div class="st on">✓</div><div class="st on">✓</div><div class="st gift">🎁</div>
-              <div class="st">6</div><div class="st">7</div><div class="st">8</div><div class="st">9</div><div class="st gift">🎁</div>
-            </div>
-            <p>Jeszcze 1 wizyta do −20% na pedicure</p>
-          </div>
-          <div class="qr">Pokaż ten kod przy kasie<i id="demoqr"></i><b style="color:#111;letter-spacing:.2em">K7PQ2M</b></div>
+
+      <!-- Interaktywne demo karty na żywo -->
+      <div class="demo-stage">
+        <div class="demo-tabs" role="tablist" aria-label="Tryb dema karty">
+          <button type="button" class="demo-tab is-active" data-demo-mode="stamps">Karta z pieczątkami</button>
+          <button type="button" class="demo-tab" data-demo-mode="voucher">Voucher 250 zł</button>
         </div>
+
+        <div class="phone">
+          <div class="screen">
+            <div class="mcard" id="demoCard">
+              <div class="mcard__top">
+                <div class="mcard__logo" id="demoLogo">N</div>
+                <div>
+                  <b id="demoSalon">Studio Paznokci Nela</b>
+                  <small id="demoHolder">Anna · karta stałej klientki</small>
+                </div>
+              </div>
+
+              <div class="stamps" id="demoStamps"></div>
+              <div class="vbalance" id="demoVoucherBox" style="display:none">
+                <strong id="demoVoucherLeft">200 zł</strong>
+                <span>z 250 zł · ważne 12 mies.</span>
+              </div>
+
+              <p id="demoStatus">Jeszcze 1 wizyta do −20% na pedicure</p>
+            </div>
+            <div class="qr">Pokaż ten kod przy kasie<i id="demoqr"></i><b style="color:#111;letter-spacing:.2em" id="demoCode">K7PQ2M</b></div>
+          </div>
+        </div>
+
+        <div class="demo-controls">
+          <button type="button" class="demo-act" id="demoActionBtn">+1 pieczątka</button>
+          <button type="button" class="demo-reset" id="demoResetBtn">Od nowa</button>
+        </div>
+        <div class="demo-caption" id="demoCaption">Kliknij przycisk, żeby zobaczyć co widzi klient przy kasie</div>
       </div>
     </div>
   </div>
@@ -464,6 +507,123 @@ footer a:hover { color: #fff; }
 <script>
 try { const q = qrcode(0, 'M'); q.addData('https://wartowracac.pl/'); q.make(); document.getElementById('demoqr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) {}
 
+/* Interaktywne demo w Hero */
+(function() {
+  let mode = 'stamps';
+  let stamps = 4;
+  let voucherBalance = 200;
+
+  const cardEl = document.getElementById('demoCard');
+  const logoEl = document.getElementById('demoLogo');
+  const salonEl = document.getElementById('demoSalon');
+  const holderEl = document.getElementById('demoHolder');
+  const stampsEl = document.getElementById('demoStamps');
+  const voucherBoxEl = document.getElementById('demoVoucherBox');
+  const voucherLeftEl = document.getElementById('demoVoucherLeft');
+  const statusEl = document.getElementById('demoStatus');
+  const codeEl = document.getElementById('demoCode');
+  const actBtn = document.getElementById('demoActionBtn');
+  const resetBtn = document.getElementById('demoResetBtn');
+  const captionEl = document.getElementById('demoCaption');
+  const tabBtns = document.querySelectorAll('.demo-tab');
+
+  function renderDemo(animateLast) {
+    if (!cardEl) return;
+    statusEl.classList.remove('reward-hit');
+
+    if (mode === 'stamps') {
+      cardEl.classList.remove('is-voucher');
+      logoEl.textContent = 'N';
+      salonEl.textContent = 'Studio Paznokci Nela';
+      holderEl.textContent = 'Anna · karta stałej klientki';
+      stampsEl.style.display = 'grid';
+      voucherBoxEl.style.display = 'none';
+      codeEl.textContent = 'K7PQ2M';
+
+      let html = '';
+      for (let i = 1; i <= 10; i++) {
+        const isGift = (i === 5 || i === 10);
+        const isOn = i <= stamps;
+        const pop = (animateLast && i === stamps) ? ' pop' : '';
+        const cls = 'st' + (isOn ? ' on' : '') + (isGift ? ' gift' : '') + pop;
+        const label = isGift ? '🎁' : (isOn ? '✓' : i);
+        html += '<div class="' + cls + '">' + label + '</div>';
+      }
+      stampsEl.innerHTML = html;
+
+      if (stamps < 5) {
+        const left = 5 - stamps;
+        statusEl.textContent = 'Jeszcze ' + left + (left === 1 ? ' wizyta' : ' wizyty') + ' do −20% na pedicure';
+        actBtn.textContent = '+1 pieczątka';
+      } else if (stamps === 5) {
+        statusEl.textContent = '🎉 Odblokowano nagrodę: −20% na pedicure!';
+        statusEl.classList.add('reward-hit');
+        actBtn.textContent = '+1 pieczątka (dalej)';
+      } else if (stamps < 10) {
+        const left = 10 - stamps;
+        statusEl.textContent = 'Jeszcze ' + left + (left === 1 ? ' wizyta' : ' wizyty') + ' do pedicure gratis';
+        actBtn.textContent = '+1 pieczątka';
+      } else {
+        statusEl.textContent = '🎉 Pełna karta! Pedicure gratis do odbioru';
+        statusEl.classList.add('reward-hit');
+        actBtn.textContent = 'Nowa karta';
+      }
+      captionEl.textContent = 'Kliknij „+1 pieczątka”, żeby zobaczyć co widzi klient';
+    } else {
+      cardEl.classList.add('is-voucher');
+      logoEl.textContent = 'V';
+      salonEl.textContent = 'Studio Paznokci Nela';
+      holderEl.textContent = 'Voucher podarunkowy · dla: Kasia';
+      stampsEl.style.display = 'none';
+      voucherBoxEl.style.display = 'block';
+      voucherLeftEl.textContent = voucherBalance + ' zł';
+      codeEl.textContent = '3T8Y69G';
+
+      if (voucherBalance > 0) {
+        statusEl.textContent = 'Obsługa skanuje QR i odlicza kwotę wizyty';
+        actBtn.textContent = 'Odlicz 50 zł';
+      } else {
+        statusEl.textContent = '✓ Voucher wykorzystany w całości (0 zł)';
+        statusEl.classList.add('reward-hit');
+        actBtn.textContent = 'Doładuj 250 zł';
+      }
+      captionEl.textContent = 'Kliknij „Odlicz 50 zł”, żeby przetestować rozliczanie salda';
+    }
+  }
+
+  if (actBtn) {
+    actBtn.addEventListener('click', function() {
+      if (mode === 'stamps') {
+        stamps = stamps >= 10 ? 1 : stamps + 1;
+        renderDemo(true);
+      } else {
+        voucherBalance = voucherBalance > 0 ? Math.max(0, voucherBalance - 50) : 250;
+        renderDemo(false);
+      }
+    });
+  }
+
+  if (resetBtn) {
+    resetBtn.addEventListener('click', function() {
+      stamps = 4;
+      voucherBalance = 200;
+      renderDemo(false);
+    });
+  }
+
+  tabBtns.forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      tabBtns.forEach(function(b) { b.classList.remove('is-active'); });
+      btn.classList.add('is-active');
+      mode = btn.dataset.demoMode;
+      renderDemo(false);
+    });
+  });
+
+  renderDemo(false);
+})();
+
+/* Sekcja branż */
 (function() {
   const EXT = '.jpg';
 
