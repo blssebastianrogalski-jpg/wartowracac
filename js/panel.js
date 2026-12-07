@@ -178,6 +178,7 @@
     if (view === 'newVoucher') return showNewVoucher();
     if (view === 'shop') return showShop(arg);
     if (view === 'suggest') return showSuggest();
+    if (view === 'push') return showPush();
   }
   nav.addEventListener('click', (e) => { const b = e.target.closest('button[data-go]'); if (b) go(b.dataset.go); });
 
@@ -785,6 +786,7 @@
       '<div class="list">' +
       '<button class="item" data-go2="poster"><div class="grow"><div class="item__name">Plakat z kodem QR</div><div class="item__sub">Do wydruku przy kasie i link do karty</div></div></button>' +
       '<button class="item" data-go2="referrals"><div class="grow"><div class="item__name">Program poleceń</div><div class="item__sub">Kto kogo polecił i czy już był</div></div></button>' +
+      '<button class="item" data-go2="push"><div class="grow"><div class="item__name">Powiadomienia Web Push</div><div class="item__sub">Wyślij wiadomość do klientów z włączonym powiadomieniem</div></div></button>' +
       '<button class="item" data-go2="suggest"><div class="grow"><div class="item__name">Czego Ci brakuje?</div><div class="item__sub">Zaproponuj funkcję. Czytamy każde zgłoszenie</div></div></button>' +
       '<button class="item" data-go2="team"><div class="grow"><div class="item__name">Zespół</div><div class="item__sub">Konta pracowników</div></div></button>' +
       '<button class="item" id="addBiz"><div class="grow"><div class="item__name">Dodaj kolejny lokal</div></div></button>' +
@@ -803,6 +805,56 @@
       const st = $('#stats'); if (!st) return;
       st.innerHTML = [['Klientów z kartą', s.cards], ['Nowych kart (30 dni)', s.new_30], ['Pieczątek (30 dni)', s.stamps_30], ['Powracających (30 dni)', s.returning_30]].map((x) => '<div class="stat"><b>' + x[1] + '</b><span>' + x[0] + '</span></div>').join('');
     } catch (e) { const st = $('#stats'); if (st) st.innerHTML = ''; }
+  }
+
+  // ---------- powiadomienia web push ----------
+
+  function showPush() {
+    main.innerHTML =
+      '<button class="btn btn--sm btn--ghost" id="back">← Więcej</button>' +
+      '<h1>Powiadomienia Web Push</h1>' +
+      '<p class="small muted">Wiadomość trafi do klientów <b>' + esc(S.biz.name) + '</b>, którzy włączyli powiadomienia na swojej karcie.</p>' +
+      '<form class="box stack" id="pushForm" novalidate>' +
+      '<label>Tytuł powiadomienia<input name="title" type="text" maxlength="80" required placeholder="np. Wolne terminy na manicure w tym tygodniu"></label>' +
+      '<label>Treść wiadomości<textarea name="body" maxlength="240" rows="3" required placeholder="np. Zapisz się teraz i odbierz +1 pieczątkę za wizytę!"></textarea></label>' +
+      '<label>Link po kliknięciu (opcjonalnie)<input name="url" type="url" value="' + esc(cardUrl(S.biz.slug)) + '"></label>' +
+      '<p class="err" id="pushErr" role="alert"></p>' +
+      '<button class="btn btn--accent btn--big btn--block" type="submit">Wyślij powiadomienie</button>' +
+      '</form>';
+
+    $('#back').addEventListener('click', () => go('more'));
+
+    $('#pushForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = e.target;
+      const err = $('#pushErr');
+      const btn = f.querySelector('button[type=submit]');
+      const title = String(f.title.value || '').trim();
+      const body = String(f.body.value || '').trim();
+      const url = String(f.url.value || '').trim();
+
+      err.textContent = '';
+      if (!title) return (err.textContent = 'Wpisz tytuł powiadomienia.');
+      if (!body) return (err.textContent = 'Wpisz treść wiadomości.');
+
+      btn.disabled = true;
+      try {
+        const res = await W.fn('send-push', {
+          business_id: S.biz.id,
+          title,
+          body,
+          url: url || cardUrl(S.biz.slug)
+        });
+        const sent = res && typeof res.sent === 'number' ? ' (wysłano: ' + res.sent + ')' : '';
+        toast('Powiadomienie wysłane' + sent);
+        f.reset();
+        f.url.value = cardUrl(S.biz.slug);
+      } catch (ex) {
+        err.textContent = ex.message || 'Nie udało się wysłać powiadomienia.';
+      } finally {
+        btn.disabled = false;
+      }
+    });
   }
 
   function showPoster() {
