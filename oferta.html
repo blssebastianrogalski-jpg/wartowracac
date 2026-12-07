@@ -22,7 +22,7 @@ a { color: inherit; }
 .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
 h1, h2, h3 { margin: 0; line-height: 1.15; letter-spacing: -.02em; }
 p { margin: 0; }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 22px; border-radius: 12px; font-weight: 800; text-decoration: none; border: 2px solid transparent; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 22px; border-radius: 12px; font-weight: 800; text-decoration: none; border: 2px solid transparent; cursor: pointer; font-family: inherit; }
 .btn--gold { background: var(--gold); color: #1A1407; }
 .btn--gold:hover { background: #ebc26a; }
 .btn--line { border-color: currentColor; }
@@ -69,8 +69,27 @@ section h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 800; max-width:
 .box h3 { font-size: 1.1rem; margin: 12px 0 6px; }
 .box p { color: var(--muted); }
 .num { width: 38px; height: 38px; border-radius: 50%; background: var(--ink); color: var(--gold); display: grid; place-items: center; font-weight: 800; }
+
+/* Klikalne branże i 3 scenariusze */
 .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
-.chip { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 10px 16px; font-weight: 700; }
+.chip { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 10px 16px; font-weight: 700; font-size: .95rem; color: var(--text); cursor: pointer; font-family: inherit; transition: background .15s ease, color .15s ease, border-color .15s ease, transform .15s ease; }
+.chip:hover { border-color: var(--gold-d); transform: translateY(-1px); }
+.chip.is-active { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+.scenarios { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 22px; }
+.scenario { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; }
+.scenario__tag { display: inline-block; align-self: flex-start; font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; background: #FBF3E2; color: var(--gold-d); border: 1px solid rgba(184,138,46,.35); border-radius: 999px; padding: 4px 10px; margin-bottom: 10px; }
+.scenario h3 { font-size: 1.08rem; margin-bottom: 6px; }
+.scenario__need { color: var(--muted); font-size: .92rem; margin-bottom: 14px; }
+.mini-card { background: var(--ink); color: #fff; border-radius: 14px; padding: 14px; }
+.mini-card__top { display: flex; justify-content: space-between; gap: 8px; font-size: .78rem; font-weight: 700; color: var(--gold); margin-bottom: 10px; }
+.mini-dots { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.mini-dot { min-width: 28px; height: 28px; padding: 0 7px; border-radius: 999px; border: 1px dashed rgba(255,255,255,.35); display: inline-grid; place-items: center; font-size: .75rem; font-weight: 700; }
+.mini-dot.on { border: none; background: var(--gold); color: #1A1407; font-weight: 800; }
+.mini-dot.gift { border: 1px solid var(--gold); color: var(--gold); }
+.mini-card__txt { font-size: .82rem; color: rgba(255,255,255,.85); border-top: 1px solid rgba(255,255,255,.12); padding-top: 9px; }
+.scenario__outcome { font-size: .86rem; font-weight: 700; color: var(--text); background: var(--bg); border-left: 3px solid var(--gold); border-radius: 10px; padding: 10px 12px; }
+
 .feat { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px 32px; margin-top: 32px; padding: 0; list-style: none; }
 .feat li { display: flex; gap: 12px; align-items: flex-start; }
 .feat li::before { content: ''; flex: none; width: 22px; height: 22px; margin-top: 2px; border-radius: 50%; background: var(--gold) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231A1407' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/14px no-repeat; }
@@ -124,7 +143,7 @@ footer a:hover { color: #fff; }
 .callout p { color: var(--muted); margin-top: 6px; }
 
 @media (max-width: 860px) {
-  .cols2, .shots { grid-template-columns: 1fr; }
+  .cols2, .shots, .scenarios { grid-template-columns: 1fr; }
   .hero { grid-template-columns: 1fr; gap: 40px; padding-top: 16px; }
   .grid3, .plans, .feat { grid-template-columns: 1fr; }
   section { padding: 56px 0; }
@@ -221,15 +240,27 @@ footer a:hover { color: #fff; }
   </div>
 </section>
 
-<section style="padding-top:0">
+<section id="branze" style="padding-top:0">
   <div class="wrap">
     <div class="kicker">Dla kogo</div>
     <h2>Dla każdego miejsca, do którego chce się wracać</h2>
-    <div class="chips">
-      <span class="chip">💅 Paznokcie i pedicure</span><span class="chip">✂️ Fryzjer i barber</span><span class="chip">🥪 Bistro i kawiarnia</span>
-      <span class="chip">🍕 Pizzeria i restauracja</span><span class="chip">💆 Kosmetyka i masaż</span><span class="chip">🛍️ Mały sklep</span>
-      <span class="chip">🥐 Piekarnia i cukiernia</span><span class="chip">🚗 Myjnia i warsztat</span><span class="chip">🏋️ Siłownia i studio fitness</span><span class="chip">🐾 Groomer i sklep zoologiczny</span>
+    <p class="sub">Kliknij branżę, aby zobaczyć 3 skrajnie różne sposoby użycia karty w zależności od tego, jaki masz teraz cel i model pracy.</p>
+
+    <div class="chips" id="industryChips" role="tablist" aria-label="Wybierz branżę">
+      <button type="button" class="chip is-active" data-industry="paznokcie">💅 Paznokcie i pedicure</button>
+      <button type="button" class="chip" data-industry="fryzjer">✂️ Fryzjer i barber</button>
+      <button type="button" class="chip" data-industry="bistro">🥪 Bistro i kawiarnia</button>
+      <button type="button" class="chip" data-industry="pizzeria">🍕 Pizzeria i restauracja</button>
+      <button type="button" class="chip" data-industry="kosmetyka">💆 Kosmetyka i masaż</button>
+      <button type="button" class="chip" data-industry="sklep">🛍️ Mały sklep</button>
+      <button type="button" class="chip" data-industry="piekarnia">🥐 Piekarnia i cukiernia</button>
+      <button type="button" class="chip" data-industry="myjnia">🚗 Myjnia i warsztat</button>
+      <button type="button" class="chip" data-industry="silownia">🏋️ Siłownia i studio fitness</button>
+      <button type="button" class="chip" data-industry="groomer">🐾 Groomer i sklep zoologiczny</button>
     </div>
+
+    <div class="scenarios" id="industryScenarios" aria-live="polite"></div>
+
     <div class="callout"><b>Nie potrzebujesz systemu rezerwacji</b><p>WartoWracać to tylko karta lojalnościowa. Jeśli klienci umawiają się do Ciebie przez telefon, Messengera albo inny system, nic się nie zmienia. Jeśli w ogóle się nie umawiają, bo po prostu przychodzą, też działa.</p></div>
     <ul class="feat">
       <li><div><b>Bez aplikacji do pobrania</b><span>Karta otwiera się w przeglądarce. Klient może dodać ją do ekranu głównego jednym kliknięciem.</span></div></li>
@@ -320,6 +351,345 @@ footer a:hover { color: #fff; }
 <script src="vendor/qrcode.js"></script>
 <script>
 try { const q = qrcode(0, 'M'); q.addData('https://wartowracac.pl/'); q.make(); document.getElementById('demoqr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) {}
+
+(function() {
+  const DATA = {
+    paznokcie: [
+      {
+        tag: "Rytm wizyt",
+        title: "Stały cykl co 3 tygodnie",
+        need: "Klientki przychodzą nieregularnie albo tylko przed świętami i urlopem.",
+        cardTitle: "Karta Stylizacji · 8 wizyt",
+        dots: ["✓", "✓", "✓", "✓", "5", "6", "7", "🎁"],
+        cardDesc: "4. wizyta: naprawa lub zdobienie gratis · 8. wizyta: manicure −50%.",
+        outcome: "Klientka utrzymuje rytm wizyt, żeby nie stracić postępu na karcie."
+      },
+      {
+        tag: "Wiele stanowisk",
+        title: "Zespół stylistek bez papierowych kart",
+        need: "Pracuje kilka osób i część klientek nie ma przy sobie telefonu lub aplikacji.",
+        cardTitle: "Panel zespołu · po numerze tel.",
+        dots: ["✓", "✓", "✓", "4", "5", "6"],
+        cardDesc: "Każda stylistka ma własny login; wyszukujesz klientkę po numerze w 2 sekundy.",
+        outcome: "Pełna kontrola nabijanych pieczątek i zero zagubionych kartoników."
+      },
+      {
+        tag: "Polecenia · Pro",
+        title: "Nowe klientki z polecenia stałych",
+        need: "Chcesz zapełnić wolne okienka bez przepalania budżetu na reklamy.",
+        cardTitle: "Link polecający · prezent + bonus",
+        dots: ["✓", "+1", "🎁"],
+        cardDesc: "Znajoma z linku ma prezent na start, a Ty dostajesz bonus po jej 1. wizycie.",
+        outcome: "Premiujesz polecenie dopiero wtedy, gdy nowa osoba faktycznie przyjdzie."
+      }
+    ],
+    fryzjer: [
+      {
+        tag: "Szybka lada",
+        title: "Strzyżenie bez zbędnego gadania",
+        need: "Klienci nie noszą kart w portfelu i nie chcą instalować osobnej aplikacji.",
+        cardTitle: "Karta Barber · 6 wizyt",
+        dots: ["✓", "✓", "✓", "✓", "5", "🎁"],
+        cardDesc: "Karta otwiera się w przeglądarce po skanie QR · 6. wizyta: pielęgnacja brody gratis.",
+        outcome: "Nabijasz pieczątkę przy fotelu lub kasie w kilka sekund."
+      },
+      {
+        tag: "Wysoki koszyk",
+        title: "Nagrody przy drogich koloryzacjach",
+        need: "Wizyty są rzadsze, ale rachunek jest wysoki (koloryzacja, zabiegi pielęgnacyjne).",
+        cardTitle: "Przelicznik kwotowy · co 100 zł",
+        dots: ["✓", "✓", "✓", "4", "5", "6", "7", "🎁"],
+        cardDesc: "Pieczątka za wydaną kwotę · po zebraniu kompletu regeneracja w prezencie.",
+        outcome: "Bardziej hojne wizyty szybciej przybliżają klientkę do nagrody."
+      },
+      {
+        tag: "Vouchery · Pro",
+        title: "Bony podarunkowe z kodem QR",
+        need: "Klienci szukają prezentów na urodziny i święta dla bliskich.",
+        cardTitle: "Voucher QR · saldo 200 zł",
+        dots: ["QR", "200zł", "−80zł", "120zł"],
+        cardDesc: "Obsługa skanuje kod QR i odlicza kwotę usługi; reszta zostaje na kolejną wizytę.",
+        outcome: "Sprzedajesz gotowe prezenty bez drukowania papierowych bonów."
+      }
+    ],
+    bistro: [
+      {
+        tag: "Poranny pośpiech",
+        title: "Kawa w drodze do pracy w 2 sekundy",
+        need: "Rano tworzy się kolejka i liczy się tempo obsługi przy ladzie.",
+        cardTitle: "Karta Kawosza · 7 kaw",
+        dots: ["✓", "✓", "✓", "✓", "✓", "6", "🎁"],
+        cardDesc: "Klient pokazuje kod QR lub podaje numer · 7. kawa lub napój gratis.",
+        outcome: "Stały bywalec wybiera Twoją ladę, bo ma już nabite pieczątki."
+      },
+      {
+        tag: "Pora lunchu",
+        title: "Codzienne lunche dla pracowników okolicy",
+        need: "Chcesz przyciągnąć osoby z pobliskich biur i punktów usługowych.",
+        cardTitle: "Karta Lunch · 10 zestawów",
+        dots: ["✓", "✓", "✓", "4", "5", "6", "7", "8", "9", "🎁"],
+        cardDesc: "5. lunch: napój gratis · 10. lunch: zestaw dnia w cenie promocyjnej.",
+        outcome: "Budujesz powtarzalny nawyk wracania w środku tygodnia."
+      },
+      {
+        tag: "Vouchery · Pro",
+        title: "Voucher na kawę i ciasto na prezent",
+        need: "Goście chcą podarować komuś drobny prezent z Twojego lokalu.",
+        cardTitle: "Voucher Kawiarnia · 100 zł",
+        dots: ["QR", "100zł", "−35zł", "65zł"],
+        cardDesc: "Obdarowany wykorzystuje kwotę na raty podczas kilku wizyt w lokalu.",
+        outcome: "Dodatkowy przychód z prezentów i nowi goście przy stoliku."
+      }
+    ],
+    pizzeria: [
+      {
+        tag: "Bezpośrednio",
+        title: "Zamówienia bez prowizji pośredników",
+        need: "Część klientów zamawia przez zewnętrzne aplikacje, co obniża marżę lokalu.",
+        cardTitle: "Karta Bezpośrednia · 6 zamówień",
+        dots: ["✓", "✓", "✓", "4", "5", "🎁"],
+        cardDesc: "Pieczątki za zamówienia bezpośrednie · 6. zamówienie z nagrodą od lokalu.",
+        outcome: "Przekierowujesz stałych gości na bezpośredni kontakt z lokalem."
+      },
+      {
+        tag: "Okazje",
+        title: "Urodziny i spotkania w grupie",
+        need: "Chcesz dać powód, by wrócić na wspólny posiłek w większym gronie.",
+        cardTitle: "Prezent urodzinowy na karcie",
+        dots: ["🎂", "DESER / NAPÓJ"],
+        cardDesc: "W dniu urodzin na karcie widnieje Twój prezent, który zachęca do wizyty.",
+        outcome: "Naturalny pretekst do wizyty, przy której zamawiane są też inne pozycje."
+      },
+      {
+        tag: "Kilka lokali · Pro",
+        title: "Jedna karta w kilku punktach sprzedaży",
+        need: "Prowadzisz więcej niż jeden lokal i chcesz jednego konta z podglądem punktów.",
+        cardTitle: "Sieć lokali · wspólna karta",
+        dots: ["✓", "✓", "✓", "4", "5", "🎁"],
+        cardDesc: "Przełączasz się między lokalami bez wylogowania, a każdy ma własne statystyki.",
+        outcome: "Spójna lojalność klientów niezależnie od tego, który lokal odwiedzą."
+      }
+    ],
+    kosmetyka: [
+      {
+        tag: "Regularność",
+        title: "Zabiegi i masaże w stałym odstępie",
+        need: "Klienci odkładają kolejną wizytę, gdy nie mają jasnego celu na karcie.",
+        cardTitle: "Karta Rytuałów · 6 wizyt",
+        dots: ["✓", "✓", "✓", "4", "5", "🎁"],
+        cardDesc: "Nagroda po serii wizyt lub zabieg dodatkowy w prezencie po określonym progu.",
+        outcome: "Wyższa powtarzalność i łatwiejsze planowanie obłożenia gabinetu."
+      },
+      {
+        tag: "Vouchery · Pro",
+        title: "Vouchery na rytuały i masaże",
+        need: "Klienci kupują vouchery na prezenty i oczekują wygodnego rozliczania salda.",
+        cardTitle: "Voucher QR · 350 zł",
+        dots: ["QR", "350zł", "−200zł", "150zł"],
+        cardDesc: "Obdarowany ma voucher w telefonie, a obsługa odlicza kwotę przy wizycie.",
+        outcome: "Elegancki prezent bez papierowych kuponów i ręcznego liczenia reszty."
+      },
+      {
+        tag: "Polecenia · Pro",
+        title: "Polecenia od zadowolonych klientów",
+        need: "Najlepsze wizyty w gabinecie biorą się z zaufania i poleceń znajomych.",
+        cardTitle: "Poleć gabinet · bonus dla obu stron",
+        dots: ["✓", "+1", "🎁"],
+        cardDesc: "Osoba z linku dostaje prezent na start, a polecający zbiera bonus po 1. wizycie.",
+        outcome: "Pozyskujesz nowych klientów z polecenia bez płatnych reklam."
+      }
+    ],
+    sklep: [
+      {
+        tag: "Zakupy codzienne",
+        title: "Stałe zakupy na miejscu zamiast gdzie indziej",
+        need: "Chcesz, aby klienci z okolicy wracali do Ciebie po codzienne produkty.",
+        cardTitle: "Karta Stałego Klienta · 10 zakupów",
+        dots: ["✓", "✓", "✓", "4", "5", "6", "7", "8", "9", "🎁"],
+        cardDesc: "Pieczątka za wizytę lub próg kwotowy · nagroda lub rabat po zebraniu kompletu.",
+        outcome: "Zwiększasz częstotliwość wizyt w małym sklepie bez skomplikowanych systemów."
+      },
+      {
+        tag: "Próg kwotowy",
+        title: "Pieczątki powiązane z kwotą zakupu",
+        need: "Sprzedajesz asortyment o różnej wartości i wolisz liczyć według wydanej kwoty.",
+        cardTitle: "Pieczątki za kwotę · co 50 zł",
+        dots: ["✓", "✓", "✓", "4", "5", "6", "🎁"],
+        cardDesc: "Ustawiasz przelicznik kwotowy i liczbę nagród (do 4 nagród w planie Start).",
+        outcome: "Nagradzasz realną wartość koszyka w prosty i czytelny sposób."
+      },
+      {
+        tag: "Vouchery · Pro",
+        title: "Elektroniczne bony na prezent",
+        need: "Klienci szukają uniwersalnego prezentu do wykorzystania w Twoim sklepie.",
+        cardTitle: "Voucher Sklepowy · 150 zł",
+        dots: ["QR", "150zł", "−50zł", "100zł"],
+        cardDesc: "Kod QR w telefonie pozwala wykorzystać kwotę od razu lub w kilku wizytach.",
+        outcome: "Dodatkowa sprzedaż prezentowa z pełną historią wykorzystania."
+      }
+    ],
+    piekarnia: [
+      {
+        tag: "Codzienny nawyk",
+        title: "Świeże wypieki na stałe śniadania",
+        need: "Chcesz, aby klienci kojarzyli poranne pieczywo i słodkości właśnie z Twoim punktem.",
+        cardTitle: "Karta Wypieków · 8 wizyt",
+        dots: ["✓", "✓", "✓", "✓", "5", "6", "7", "🎁"],
+        cardDesc: "Szybkie nabicie pieczątki przy ladzie · wypiek lub słodka nagroda po zebraniu serii.",
+        outcome: "Powtarzalny ruch w godzinach porannych i popołudniowych."
+      },
+      {
+        tag: "Bez smartfona",
+        title: "Obsługa klientów bez telefonu z internetem",
+        need: "Wśród stałych klientów są osoby, które nie korzystają ze smartfona lub aplikacji.",
+        cardTitle: "Karta po numerze telefonu",
+        dots: ["✓", "✓", "✓", "4", "5", "🎁"],
+        cardDesc: "Zakładasz kartę w panelu, wysyłasz link SMS-em albo odnajdujesz klienta po numerze.",
+        outcome: "Każdy stały klient może zbierać pieczątki na równych zasadach."
+      },
+      {
+        tag: "Vouchery · Pro",
+        title: "Vouchery na słodkie upominki",
+        need: "Klienci chcą podarować komuś paczkę wypieków lub słodki zestaw.",
+        cardTitle: "Voucher Cukiernia · 120 zł",
+        dots: ["QR", "120zł", "−60zł", "60zł"],
+        cardDesc: "Skanujesz kod z ekranu i odliczasz kwotę przy odbiorze produktów.",
+        outcome: "Wygodna forma prezentu bez papierowych kartek."
+      }
+    ],
+    myjnia: [
+      {
+        tag: "Powroty kierowców",
+        title: "Regularne dbanie o auto w jednym miejscu",
+        need: "Kierowcy często myją auto przypadkowo po drodze, zamiast wracać w to samo miejsce.",
+        cardTitle: "Karta Kierowcy · 6 wizyt",
+        dots: ["✓", "✓", "✓", "4", "5", "🎁"],
+        cardDesc: "Karta zawsze pod ręką w telefonie · dodatkowy zabieg lub mycie po zebraniu kompletu.",
+        outcome: "Kierowca wraca do Ciebie, bo widzi postęp na swojej karcie."
+      },
+      {
+        tag: "Polecenia · Pro",
+        title: "Polecenia między kierowcami",
+        need: "Zadowoleni klienci chętnie polecają sprawdzoną myjnię lub warsztat znajomym.",
+        cardTitle: "Link polecający kierowcy",
+        dots: ["✓", "+1", "🎁"],
+        cardDesc: "Nowy kierowca z linku dostaje bonus na start, a polecający zyskuje po jego wizycie.",
+        outcome: "Nowi klienci z lokalnego otoczenia bez kosztów reklamowych."
+      },
+      {
+        tag: "Vouchery · Pro",
+        title: "Voucher na mycie lub pakiet usług",
+        need: "Klienci szukają praktycznego prezentu dla innego kierowcy.",
+        cardTitle: "Voucher QR · 250 zł",
+        dots: ["QR", "250zł", "−100zł", "150zł"],
+        cardDesc: "Obdarowany pokazuje kod QR w telefonie, a obsługa odlicza wartość usługi.",
+        outcome: "Prosty bon podarunkowy z kontrolą pozostałego salda."
+      }
+    ],
+    silownia: [
+      {
+        tag: "Systematyczność",
+        title: "Wsparcie regularnych wejść i treningów",
+        need: "Klubowicze łatwo tracą motywację po kilku tygodniach, jeśli nie mają prostego celu.",
+        cardTitle: "Karta Treningowa · 10 wejść",
+        dots: ["✓", "✓", "✓", "4", "5", "6", "7", "8", "9", "🎁"],
+        cardDesc: "Widoczny licznik wejść i nagród · klient na bieżąco widzi, ile brakuje do bonusu.",
+        outcome: "Większa regularność wizyt i lepsze utrzymanie klubowiczów."
+      },
+      {
+        tag: "Polecenia · Pro",
+        title: "Przyprowadź znajomego na trening",
+        need: "Najlepiej ćwiczy się w parze lub ze znajomym z tego samego otoczenia.",
+        cardTitle: "Polecenie znajomego · bonus",
+        dots: ["✓", "+1", "🎁"],
+        cardDesc: "Znajomy z linku dostaje powitanie na start, a polecający otrzymuje bonus po 1. wizycie.",
+        outcome: "Naturalny napływ nowych osób poleconych przez obecnych klientów."
+      },
+      {
+        tag: "Vouchery · Pro",
+        title: "Voucher na start lub pakiet zajęć",
+        need: "Klienci chcą podarować komuś wejściówki albo pakiet treningowy.",
+        cardTitle: "Voucher Studio · 180 zł",
+        dots: ["QR", "180zł", "−90zł", "90zł"],
+        cardDesc: "Obsługa skanuje kod QR i odlicza wykorzystaną kwotę w panelu.",
+        outcome: "Gotowy prezent z przejrzystym rozliczeniem salda."
+      }
+    ],
+    groomer: [
+      {
+        tag: "Pielęgnacja pupila",
+        title: "Stałe wizyty pielęgnacyjne co kilka tygodni",
+        need: "Opiekunowie zwierząt łatwo zapominają o regularnej wizycie, gdy nie mają przypomnienia.",
+        cardTitle: "Karta Pupila · 5 wizyt",
+        dots: ["✓", "✓", "✓", "4", "🎁"],
+        cardDesc: "Karta zapisana w telefonie opiekuna · nagroda lub rabat po zebraniu serii wizyt.",
+        outcome: "Lepsza regularność wizyt i silniejsza relacja z opiekunem pupila."
+      },
+      {
+        tag: "Polecenia · Pro",
+        title: "Polecenia na spacerach i osiedlu",
+        need: "Opiekunowie psów i kotów często wymieniają się poleceniami sprawdzonych miejsc.",
+        cardTitle: "Poleć znajomemu opiekunowi",
+        dots: ["✓", "+1", "🎁"],
+        cardDesc: "Polecony klient zyskuje na starcie, a polecający dostaje bonus po pierwszej wizycie.",
+        outcome: "Nowi klienci z najbliższej okolicy dzięki rekomendacjom."
+      },
+      {
+        tag: "Vouchery · Pro",
+        title: "Voucher dla opiekuna zwierzaka",
+        need: "Bliscy chcą podarować opiekunowi pupila bon na pielęgnację lub zakupy.",
+        cardTitle: "Voucher Pupila · 150 zł",
+        dots: ["QR", "150zł", "−75zł", "75zł"],
+        cardDesc: "Kod QR na ekranie telefonu pozwala rozliczyć voucher w całości lub w częściach.",
+        outcome: "Wygodny prezent dla miłośników zwierząt bez papierowych kuponów."
+      }
+    ]
+  };
+
+  const chipsEl = document.getElementById('industryChips');
+  const scenariosEl = document.getElementById('industryScenarios');
+
+  function renderIndustry(key) {
+    const list = DATA[key];
+    if (!list || !scenariosEl) return;
+
+    scenariosEl.innerHTML = list.map((item) => {
+      const dotsHtml = item.dots.map((d) => {
+        let cls = 'mini-dot';
+        if (d === '✓' || d.startsWith('+') || d === 'QR') cls += ' on';
+        else if (d.includes('🎁') || d.includes('🎂')) cls += ' gift';
+        return `<span class="${cls}">${d}</span>`;
+      }).join('');
+
+      return `
+        <article class="scenario">
+          <div>
+            <span class="scenario__tag">${item.tag}</span>
+            <h3>${item.title}</h3>
+            <p class="scenario__need">${item.need}</p>
+            <div class="mini-card">
+              <div class="mini-card__top"><span>WartoWracać</span><span>${item.cardTitle}</span></div>
+              <div class="mini-dots">${dotsHtml}</div>
+              <div class="mini-card__txt">${item.cardDesc}</div>
+            </div>
+          </div>
+          <div class="scenario__outcome">${item.outcome}</div>
+        </article>
+      `;
+    }).join('');
+  }
+
+  if (chipsEl) {
+    chipsEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('.chip');
+      if (!btn) return;
+      chipsEl.querySelectorAll('.chip').forEach((c) => c.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      renderIndustry(btn.dataset.industry);
+    });
+    renderIndustry('paznokcie');
+  }
+})();
 </script>
 </body>
 </html>
