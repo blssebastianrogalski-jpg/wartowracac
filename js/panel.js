@@ -814,6 +814,9 @@
       '<button class="btn btn--sm btn--ghost" id="back">← Więcej</button>' +
       '<h1>Powiadomienia Web Push</h1>' +
       '<p class="small muted">Wiadomość trafi do klientów <b>' + esc(S.biz.name) + '</b>, którzy włączyli powiadomienia na swojej karcie.</p>' +
+      '<div style="margin:12px 0;padding:10px 12px;border-radius:10px;background:#F6F3EC;border:1px solid #E2DDD3;font-size:.86rem;color:#3E3A33;">' +
+      'Aktywni odbiorcy powiadomień: <strong id="pushActiveCount">…</strong>' +
+      '</div>' +
       '<form class="box stack" id="pushForm" novalidate>' +
       '<label>Tytuł powiadomienia<input name="title" type="text" maxlength="80" required placeholder="np. Wolne terminy na manicure w tym tygodniu"></label>' +
       '<label>Treść wiadomości<textarea name="body" maxlength="240" rows="3" required placeholder="np. Zapisz się teraz i odbierz +1 pieczątkę za wizytę!"></textarea></label>' +
@@ -821,6 +824,20 @@
       '<p class="err" id="pushErr" role="alert"></p>' +
       '<button class="btn btn--accent btn--big btn--block" type="submit">Wyślij powiadomienie</button>' +
       '</form>';
+
+    const updatePushCount = () => {
+      const el = $('#pushActiveCount');
+      if (!el || !S.biz?.id) return;
+      rpc('push_subscribers_count', { p_business: S.biz.id })
+        .then((n) => {
+          if ($('#pushActiveCount')) $('#pushActiveCount').textContent = String(n ?? 0);
+        })
+        .catch(() => {
+          if ($('#pushActiveCount')) $('#pushActiveCount').textContent = '0';
+        });
+    };
+
+    updatePushCount();
 
     $('#back').addEventListener('click', () => go('more'));
 
@@ -849,6 +866,7 @@
         toast('Powiadomienie wysłane' + sent);
         f.reset();
         f.url.value = cardUrl(S.biz.slug);
+        updatePushCount();
       } catch (ex) {
         err.textContent = ex.message || 'Nie udało się wysłać powiadomienia.';
       } finally {
