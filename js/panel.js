@@ -28,6 +28,41 @@
     ['inactive_30d', 'Brak wizyty ponad 30 dni']
   ];
 
+  const PUSH_TEMPLATES = [
+    {
+      label: 'Wolne terminy',
+      audience: 'all',
+      title: 'Zwolniły się terminy w tym tygodniu',
+      body: 'Mamy kilka wolnych okienek — zapisz się wygodnie i zbieraj kolejne pieczątki.'
+    },
+    {
+      label: 'Blisko nagrody',
+      audience: 'near_reward',
+      title: 'Już tylko krok do nagrody!',
+      body: 'Brakuje Ci niewiele do odebrania nagrody na karcie. Wpadnij i domknij komplet!'
+    },
+    {
+      label: 'Nagroda czeka',
+      audience: 'reward_ready',
+      title: 'Twoja nagroda czeka na odbiór',
+      body: 'Masz już komplet pieczątek uprawniający do nagrody. Pokaż kartę przy kolejnej wizycie!'
+    },
+    {
+      label: 'Urodziny',
+      audience: 'birthday_today',
+      title: '🎂 Wszystkiego najlepszego z okazji urodzin!',
+      body: 'Życzymy pięknego dnia — sprawdź na swojej karcie, czy czeka na Ciebie urodzinowy prezent.'
+    },
+    {
+      label: 'Tęsknimy (30+ dni)',
+      audience: 'inactive_30d',
+      title: 'Dawno Cię u nas nie było',
+      body: 'Zajrzyj do nas na wizytę — Twoja karta lojalnościowa wciąż czeka na kolejne pieczątki.'
+    }
+  ];
+
+  const AUDIENCE_LABEL = Object.fromEntries(PUSH_AUDIENCES);
+
   const S = { user: null, list: [], biz: null, role: null, info: null, view: 'clients', query: '' };
 
   // ---------- start i logowanie ----------
@@ -367,10 +402,9 @@
 
   // ---------- program poleceń ----------
 
-  // Polecenia przy karcie klienta: prezent dla nowej osoby, kto polecił, ręczne przypisanie
   async function loadRefCard(c) {
     let r;
-    try { r = await rpc('ref_card', { p_card: c.id }); } catch (e) { return; } // baza bez programu poleceń
+    try { r = await rpc('ref_card', { p_card: c.id }); } catch (e) { return; }
     const box = $('#refCard');
     if (!r || !box || S.view !== 'card') return;
     const stampVisits = c.visits.filter((v) => v.kind === 'stamp').length;
@@ -417,13 +451,12 @@
     });
   }
 
-  // Ustawienia programu poleceń (tylko właściciel; plan Pro albo okres próbny)
   async function loadRefSettings() {
     let r;
     try { r = await rpc('ref_settings', { p_business: S.biz.id }); } catch (e) { return; }
     const box = $('#refSet');
     if (!box || S.view !== 'settings') return;
-    const can = r.allowed || r.enabled; // wyłączyć można zawsze
+    const can = r.allowed || r.enabled;
     const opt = (v) => [0, 1, 2, 3].map((n) => '<option value="' + n + '"' + (n === v ? ' selected' : '') + '>' + (n ? '+' + stampsWord(n) : 'nic') + '</option>').join('');
     box.innerHTML = '<form class="box" id="refForm" novalidate><h2>Program poleceń <span class="tag tag--accent">Pro</span></h2>' +
       '<p class="small muted">Klient wysyła znajomym link ze swojej karty. Nagroda przyznaje się sama po pierwszej pieczątce nowej osoby, czyli po prawdziwej wizycie. Jedna karta dostanie nagrodę za najwyżej ' + r.month_limit + ' poleceń w ciągu 30 dni.</p>' +
@@ -608,7 +641,6 @@
 
   // ---------- sprzedaż voucherów online (Stripe) ----------
 
-  // Wzór warunków sprzedaży voucherów online (lokal uzupełnia i odpowiada za treść)
   const TERMS_TPL = [
     'Sprzedawca: {NAZWA}, [UZUPEŁNIJ: adres], [UZUPEŁNIJ: NIP, jeśli jest], e-mail: [UZUPEŁNIJ: e-mail], tel. [UZUPEŁNIJ: telefon].',
     'Voucher można wykorzystać w naszym lokalu do daty ważności podanej na voucherze. Voucher na kwotę można wykorzystywać w częściach. Voucher nie jest rezerwacją: termin ustal z nami telefonicznie lub wiadomością.',
@@ -855,6 +887,12 @@
       '<div style="margin:12px 0;padding:10px 12px;border-radius:10px;background:#F6F3EC;border:1px solid #E2DDD3;font-size:.86rem;color:#3E3A33;">' +
       'Aktywni odbiorcy w wybranej grupie: <strong id="pushActiveCount">…</strong>' +
       '</div>' +
+      '<div class="box stack">' +
+      '<b class="small">Szybkie szablony</b>' +
+      '<div class="row" style="flex-wrap:wrap;gap:6px" id="pushTemplates">' +
+      PUSH_TEMPLATES.map((t, i) => '<button type="button" class="btn btn--sm" data-tpl="' + i + '">' + esc(t.label) + '</button>').join('') +
+      '</div>' +
+      '</div>' +
       '<form class="box stack" id="pushForm" novalidate>' +
       '<label>Grupa odbiorców<select name="audience" id="pushAudience">' +
       PUSH_AUDIENCES.map((a) => '<option value="' + a[0] + '">' + a[1] + '</option>').join('') +
@@ -864,7 +902,8 @@
       '<label>Link po kliknięciu (opcjonalnie)<input name="url" type="url" value="' + esc(cardUrl(S.biz.slug)) + '"></label>' +
       '<p class="err" id="pushErr" role="alert"></p>' +
       '<button class="btn btn--accent btn--big btn--block" type="submit">Wyślij powiadomienie</button>' +
-      '</form>';
+      '</form>' +
+      '<div class="box stack" id="pushHistoryBox"><h2>Ostatnie wysyłki</h2><div id="pushHistoryList"><div class="spinner"></div></div></div>';
 
     let audienceCounts = null;
 
@@ -903,7 +942,40 @@
       }
     };
 
+    const loadHistory = async () => {
+      const box = $('#pushHistoryList');
+      if (!box || !S.biz?.id) return;
+      try {
+        const rows = await rpc('list_push_campaigns', { p_business: S.biz.id, p_limit: 12 });
+        if (!Array.isArray(rows) || !rows.length) {
+          box.innerHTML = '<p class="small muted">Nie wysłano jeszcze żadnego powiadomienia.</p>';
+          return;
+        }
+        box.innerHTML = '<div class="list">' + rows.map((r) =>
+          '<div class="item"><div class="grow">' +
+            '<div class="item__name">' + esc(r.title) + '</div>' +
+            '<div class="item__sub">' + esc(AUDIENCE_LABEL[r.audience] || r.audience) + ' · ' + fmtShort(r.created_at) + ' · wysłano: ' + Number(r.sent_count || 0) + (Number(r.failed_count || 0) ? ' / błędy: ' + Number(r.failed_count) : '') + '</div>' +
+            '<div class="small muted" style="margin-top:4px">' + esc(r.body) + '</div>' +
+          '</div></div>'
+        ).join('') + '</div>';
+      } catch (e) {
+        box.innerHTML = '<p class="small muted">Historia wysyłek będzie dostępna po uruchomieniu skryptu SQL dla <code>push_campaigns</code>.</p>';
+      }
+    };
+
     refreshCounts();
+    loadHistory();
+
+    $$('[data-tpl]').forEach((b) => b.addEventListener('click', () => {
+      const tpl = PUSH_TEMPLATES[+b.dataset.tpl];
+      const f = $('#pushForm');
+      if (!tpl || !f) return;
+      if (tpl.audience) f.audience.value = tpl.audience;
+      f.title.value = tpl.title;
+      f.body.value = tpl.body;
+      renderAudienceCount();
+      toast('Wstawiono szablon: ' + tpl.label);
+    }));
 
     $('#pushAudience').addEventListener('change', renderAudienceCount);
     $('#back').addEventListener('click', () => go('more'));
@@ -931,12 +1003,25 @@
           body,
           url: url || cardUrl(S.biz.slug)
         });
-        const sent = res && typeof res.sent === 'number' ? ' (wysłano: ' + res.sent + ')' : '';
-        toast('Powiadomienie wysłane' + sent);
+        const sent = typeof res?.sent === 'number' ? res.sent : 0;
+        const failed = typeof res?.failed === 'number' ? res.failed : 0;
+        const total = typeof res?.total === 'number' ? res.total : sent;
+        await rpc('log_push_campaign', {
+          p_business: S.biz.id,
+          p_audience: audience,
+          p_title: title,
+          p_body: body,
+          p_url: url || cardUrl(S.biz.slug),
+          p_sent: sent,
+          p_failed: failed,
+          p_total: total
+        }).catch(() => {});
+        toast('Powiadomienie wysłane (wysłano: ' + sent + ')');
         f.reset();
         f.audience.value = audience;
         f.url.value = cardUrl(S.biz.slug);
         refreshCounts();
+        loadHistory();
       } catch (ex) {
         err.textContent = ex.message || 'Nie udało się wysłać powiadomienia.';
       } finally {
