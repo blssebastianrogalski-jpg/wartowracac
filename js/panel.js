@@ -1,4 +1,4 @@
-// Panel lokalu: logowanie, klienci, pieczątki, nagrody, vouchery, ustawienia karty, opinie, zespół.
+// Panel lokalu: logowanie, klienci, pieczątki, nagrody, vouchery, ustawienia karty, opinie, promocje, zespół.
 (function () {
   const W = window.WW;
   const { sb, rpc, esc, $, $$, applyTheme, logoHtml, stampGrid, progress, rewardsOf, redeemedNow, qrSvg, fmtShort, fmtBday, fmtMoney, visitText, bdaySelects, toast, stampsWord, initials, cardUrl, CFG, fmtDate, VSTATE, voucherWhat, voucherLeft, voucherEventText, giftHtml, voucherUrl } = W;
@@ -239,6 +239,7 @@
     return '<div class="head">' + logoHtml(S.biz, 'head__logo') + '<div class="grow"><div class="head__name">' + esc(S.biz.name) + '</div><div class="head__sub">' +
       (S.role === 'owner' ? 'Właściciel' : 'Pracownik') + ' · ' + (S.info.plan === 'pro' ? 'Pro' : 'Start') + '</div></div>' +
       (S.list.length > 1 ? '<button class="btn btn--sm" id="switch">Zmień lokal</button>' : '') + '</div>' +
+      (S.biz.promo_enabled ? '<div class="box box--accent"><b>⚡ Akcja w lokalu:</b> ' + esc(S.biz.promo_text || 'Podwójne pieczątki!') + '</div>' : '') +
       (st === 'paused' ? '<div class="box box--accent"><b>Konto wstrzymane.</b><p class="small">Dodawanie pieczątek i wydawanie voucherów jest wyłączone. Sprawdź płatność za abonament. Wydane vouchery nadal możesz realizować.</p></div>' : '') +
       (st === 'trial' ? '<p class="small muted">' + (days > 0 ? 'Okres próbny: jeszcze ' + days + ' ' + W.plural(days, 'dzień', 'dni', 'dni') : 'Okres próbny się skończył') + '</p>' : '');
   }
@@ -396,6 +397,7 @@
 
     main.innerHTML =
       '<button class="btn btn--sm btn--ghost" id="back">← Klienci</button>' +
+      (b.promo_enabled ? '<div class="box box--accent"><b>⚡ Aktywna akcja:</b> ' + esc(b.promo_text || 'Podwójne pieczątki!') + '</div>' : '') +
       '<div class="lcard"><div class="lcard__top"><div class="lcard__logo">' + esc(initials(c.name)) + '</div><div class="grow"><div class="lcard__name">' + esc(c.name) + (c.bday_today ? ' 🎂' : '') + '</div><div class="lcard__who">' +
       esc([c.phone, c.bday_day ? 'urodziny ' + fmtBday(c.bday_day, c.bday_month) : '', c.cards_completed ? 'pełnych kart: ' + c.cards_completed : ''].filter(Boolean).join(' · ')) + '</div></div></div>' +
       stampGrid(b, c.stamps, prevStamps) + '<div class="lcard__msg">' + esc(p.head) + '</div></div>' +
@@ -407,7 +409,7 @@
         (full ? '<p class="small muted">Po wydaniu ostatniej nagrody karta zacznie się od nowa.</p>' : '') + '</div>' : '') +
       (!S.canStamp ? '<div class="box"><p class="small">Nie masz uprawnień do dodawania pieczątek. Właściciel może je włączyć w zakładce Zespół.</p></div>' : full ? '' : (b.stamp_mode === 'amount'
         ? '<form class="box" id="amount"><label>Kwota zakupu (zł) <span class="hint">1 pieczątka za każde ' + fmtMoney(b.amount_per_stamp) + '</span><input name="a" type="number" inputmode="decimal" min="0" step="0.01" required></label><button class="btn btn--accent btn--big btn--block">Dodaj pieczątki</button><button class="btn btn--sm" type="button" data-add="1">albo +1 pieczątka ręcznie</button></form>'
-        : '<div class="box"><button class="btn btn--accent btn--big btn--block" data-add="1">+1 pieczątka</button><div class="row"><button class="btn btn--sm" data-add="2">+2</button><button class="btn btn--sm" data-add="3">+3</button></div></div>')) +
+        : '<div class="box"><button class="btn btn--accent btn--big btn--block" data-add="1">+1 pieczątka</button><div class="row"><button class="btn btn--sm" data-add="2">+2</button><button class="btn btn--sm" data-add="3">+3</button><button class="btn btn--sm" data-add="5">+5</button></div></div>')) +
       (lastStamp ? '<button class="btn btn--sm btn--ghost" id="undo">Cofnij ostatnią pieczątkę</button>' : '') +
       (S.canStamp ? '<details class="box" id="editCardDetails"><summary><b>Edytuj dane i notatkę</b></summary><form class="stack" id="editCardForm" style="margin-top:10px">' +
         '<label>Imię<input name="name" type="text" maxlength="80" required value="' + esc(c.name) + '"></label>' +
@@ -847,12 +849,14 @@
       '<label>Branża<select name="category">' + CATEGORIES.map((c) => '<option value="' + c[0] + '"' + (c[0] === b.category ? ' selected' : '') + '>' + c[1] + '</option>').join('') + '</select></label>' +
       '<div class="stack"><b class="small">Logo</b><div class="row">' + logoHtml(b, 'head__logo') + '<label class="btn btn--sm" style="flex-direction:row">Wgraj logo<input type="file" id="logo" accept="image/png,image/jpeg,image/webp" hidden></label>' + (b.logo_url ? '<button class="btn btn--sm btn--ghost" type="button" id="nologo">Usuń</button>' : '') + '</div><p class="hint">Kwadratowe, PNG lub JPG, do 1 MB.</p></div>' +
       '<div class="grid2"><label>Kolor karty<input name="color_bg" type="color" value="' + b.color_bg + '"></label><label>Kolor pieczątek<input name="color_accent" type="color" value="' + b.color_accent + '"></label></div></div>' +
-      '<div class="box"><h2>Pieczątki i nagrody</h2>' +
+      '<div class="box"><h2>Pieczątki, promocje i nagrody</h2>' +
       '<label>Za co pieczątka<select name="stamp_mode"><option value="visit"' + (b.stamp_mode === 'visit' ? ' selected' : '') + '>Za każdą wizytę / zakup</option><option value="amount"' + (b.stamp_mode === 'amount' ? ' selected' : '') + '>Za kwotę zakupu</option></select></label>' +
       '<label id="amtRow"' + (b.stamp_mode === 'amount' ? '' : ' hidden') + '>1 pieczątka za każde (zł)<input name="amount_per_stamp" type="number" min="1" step="1" value="' + (b.amount_per_stamp || 30) + '"></label>' +
       '<label>Ile pieczątek na karcie<input name="stamps_goal" type="number" min="3" max="20" value="' + b.stamps_goal + '"></label>' +
       '<div class="stack"><b class="small">Nagrody <span class="hint">(numer pieczątki i co klient dostaje; ostatnia pieczątka musi mieć nagrodę)</span></b>' + [0, 1, 2, 3].map((i) => rewardRow(rw[i], i)).join('') + '</div>' +
-      '<label>Prezent urodzinowy <span class="hint">Puste = bez prezentu. Np. „−20% w dniu urodzin”.</span><input name="bday_reward" type="text" maxlength="60" value="' + esc(b.bday_reward || '') + '"></label></div>' +
+      '<label>Prezent urodzinowy <span class="hint">Puste = bez prezentu. Np. „−20% w dniu urodzin”.</span><input name="bday_reward" type="text" maxlength="60" value="' + esc(b.bday_reward || '') + '"></label>' +
+      '<label class="check"><input type="checkbox" name="promo_enabled"' + (b.promo_enabled ? ' checked' : '') + '><span><b>Aktywna akcja / podwójne pieczątki w lokalu</b></span></label>' +
+      '<label>Opis akcji dla klientów i obsługi<input name="promo_text" type="text" maxlength="160" value="' + esc(b.promo_text || '') + '" placeholder="np. Wtorek–środa: podwójne pieczątki!"></label></div>' +
       '<div class="box"><h2>Vouchery</h2><label>Ważność nowych voucherów (miesiące) <span class="hint">Przy wydawaniu możesz ustawić inną datę.</span><input name="voucher_months" type="number" min="1" max="60" value="' + (b.voucher_months || 12) + '"></label></div>' +
       '<div class="box"><h2>Kontakt i opinie na karcie</h2><p class="hint">Puste pola się nie pokażą.</p>' +
       '<label>Link do opinii w Google <span class="hint">Klienci dający 4–5 ★ zostaną przekierowani tutaj; 1–3 ★ trafi prywatnie do Ciebie.</span><input name="google_review_url" type="url" value="' + esc(b.google_review_url || '') + '" placeholder="https://g.page/r/.../review"></label>' +
@@ -905,11 +909,14 @@
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const gUrl = String(new FormData(form).get('google_review_url') || '').trim();
-      await save(collect(), 'Zapisano', gUrl);
+      const f = new FormData(form);
+      const gUrl = String(f.get('google_review_url') || '').trim();
+      const promoOn = Boolean(f.get('promo_enabled'));
+      const promoTxt = String(f.get('promo_text') || '').trim();
+      await save(collect(), 'Zapisano', gUrl, { promoOn, promoTxt });
     });
 
-    async function save(p, msg, gUrl) {
+    async function save(p, msg, gUrl, promoObj) {
       $('#err').textContent = '';
       try {
         if (typeof gUrl === 'string') {
@@ -917,8 +924,23 @@
           S.biz.google_review_url = savedUrl;
           S.info.business.google_review_url = savedUrl;
         }
+        if (promoObj && typeof promoObj.promoOn === 'boolean') {
+          const pr = await rpc('set_business_promo', {
+            p_business: S.biz.id,
+            p_enabled: promoObj.promoOn,
+            p_text: promoObj.promoTxt || ''
+          });
+          S.biz.promo_enabled = Boolean(pr?.promo_enabled);
+          S.biz.promo_text = String(pr?.promo_text || '');
+          S.info.business.promo_enabled = S.biz.promo_enabled;
+          S.info.business.promo_text = S.biz.promo_text;
+        }
         const b2 = await rpc('update_business', { p_business: S.biz.id, p });
         if (typeof gUrl === 'string') b2.google_review_url = S.biz.google_review_url;
+        if (promoObj) {
+          b2.promo_enabled = S.biz.promo_enabled;
+          b2.promo_text = S.biz.promo_text;
+        }
         S.biz = b2; S.info.business = b2;
         toast(msg);
         showSettings();
@@ -1181,10 +1203,10 @@
       $('#team').innerHTML = '<div class="list">' + rows.map((r) => '<div class="item"><div class="grow"><div class="item__name">' + esc(r.email) + (r.me ? ' (Ty)' : '') + '</div><div class="item__sub">' + (r.role === 'owner' ? 'Właściciel · dodaje pieczątki' : 'Pracownik' + (r.can_stamp ? ' · dodaje pieczątki' : ' · tylko podgląd')) + '</div>' +
         (S.role === 'owner' && r.role === 'staff' ? '<label class="check small"><input type="checkbox" data-can="' + r.user_id + '"' + (r.can_stamp ? ' checked' : '') + '><span>Może dodawać pieczątki i wydawać nagrody</span></label>' : '') + '</div>' +
         (S.role === 'owner' && r.role === 'staff' ? '<button class="btn btn--sm btn--danger" data-rm="' + r.user_id + '">Usuń</button>' : '') + '</div>').join('') + '</div>';
-      $$('[data-can]').forEach((b) => b.addEventListener('change', async () => {
+      $$('[data-can]', box).forEach((b) => b.addEventListener('change', async () => {
         try { render(await rpc('set_staff_stamp', { p_business: S.biz.id, p_user: b.dataset.can, p_can: b.checked })); toast(b.checked ? 'Pracownik może dodawać pieczątki' : 'Pracownik ma tylko podgląd'); } catch (e) { toast(e.message, true); }
       }));
-      $$('[data-rm]').forEach((b) => b.addEventListener('click', async () => {
+      $$('[data-rm]', box).forEach((b) => b.addEventListener('click', async () => {
         if (!confirm('Odebrać dostęp do panelu?')) return;
         try { render(await rpc('remove_staff', { p_business: S.biz.id, p_user: b.dataset.rm })); } catch (e) { toast(e.message, true); }
       }));
