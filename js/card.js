@@ -1,9 +1,10 @@
-// Karta klienta: dołączenie do programu lokalu, podgląd pieczątek, push i voucher podarunkowy (?v=).
+// Karta klienta: dołączenie do programu lokalu, podgląd pieczątek, push, opinie i voucher podarunkowy (?v=).
 (function () {
   const { rpc, fn, esc, fmtMoney, $, $$, applyTheme, logoHtml, ICON, stampGrid, progress, rewardsList, redeemedNow, qrSvg, fmtShort, visitText, bdaySelects, toast, giftHtml, voucherEventText, fmtDate, cardUrl, stampsWord, shareLink, CFG } = window.WW;
   const main = $('#main');
   const STORE = 'ww.cards';   // { slug: token }
   const VSTORE = 'ww.vouchers';
+  const RSTORE = 'ww.reviewed'; // { cardId: timestamp }
   const LAST = 'ww.last';
 
   const store = {
@@ -19,6 +20,22 @@
       if (!token) return;
       const a = vstore.all();
       if (!a.includes(token)) { a.push(token); try { localStorage.setItem(VSTORE, JSON.stringify(a)); } catch (e) {} }
+    }
+  };
+
+  const rstore = {
+    recently(cardId) {
+      try {
+        const m = JSON.parse(localStorage.getItem(RSTORE)) || {};
+        return m[cardId] && (Date.now() - Number(m[cardId])) < 86400000;
+      } catch (e) { return false; }
+    },
+    mark(cardId) {
+      try {
+        const m = JSON.parse(localStorage.getItem(RSTORE)) || {};
+        m[cardId] = Date.now();
+        localStorage.setItem(RSTORE, JSON.stringify(m));
+      } catch (e) {}
     }
   };
 
@@ -157,7 +174,6 @@
     main.innerHTML = '<div class="box center" style="margin-top:20vh"><h1>' + esc(head) + '</h1><p class="muted">' + esc(sub) + '</p></div>';
   }
 
-  // Lista kart z różnych lokali (oraz zapisanych voucherów)
   async function showList() {
     const slugs = Object.keys(store.all());
     const savedVouchers = vstore.all();
@@ -184,7 +200,6 @@
     }
   }
 
-  // Formularz dołączenia do programu
   async function showJoin(b, ref) {
     const inv = ref && b.active ? await rpc('ref_info', { p_slug: b.slug, p_code: ref }).catch(() => null) : null;
     applyTheme(b);
@@ -239,6 +254,93 @@
       '</div></div>';
   }
 
+  function reviewBox(b, card) {
+    const hasActivity = (card.stamps > 0) || (card.cards_completed > 0) || (Array.isArray(card.visits) && card.visits.length > 0);
+    if (!hasActivity || rstore.recently(card.id)) return '';
+    return '<div class="box" id="reviewBox">' +
+      '<h3>Jak oceniasz ostatnią wizytę?</h3>' +
+      '<p class="small muted">Twoja opinia pomaga nam dbać o jakość obsługi.</p>' +
+      '<div class="row" style="justify-content:space-between;gap:6px;margin:10px 0" id="reviewStars">' +
+      [1, 2, 3, 4, 5].map((n) => '<button type="button" class="btn" data-star="' + n + '" aria-label="' + n + ' gwiazdek" style="flex:1;padding:10px 4px;font-size:1.05rem">' + n + ' ★</button>').join('') +
+      '</div>' +
+      '<div id="reviewStep"></div>' +
+      '</div>';
+  }
+
+  function bindReview(b, card) {
+    const box = $('#reviewBox');
+    if (!box) return;
+    const token = getCardToken(b, card);
+    let selected = 0;
+
+    $$('[data-star]', box).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selected = +btn.dataset.star;
+        $$('[data-star]', box).forEach((x) => {
+          const active = +x.dataset.star <= selected;
+          x.classList.toggle('btn--accent', active);
+        });
+
+        const step = $('#reviewStep');
+        if (!step) return;
+
+        if (selected >= 4) {
+          step.innerHTML =
+            '<form class="stack" id="reviewForm" style="margin-top:8px">' +
+              '<p class="small"><b>Dziękujemy za ' + selected + ' ★!</b> ' +
+              (b.google_review_url ? 'Będzie nam ogromnie miło, jeśli zostawisz też krótką opinię w Google:' : 'Możesz dopisać kilka słów dla zespołu (opcjonalnie):') + '</p>' +
+              '<textarea name="comment" maxlength="600" rows="2" placeholder="Co najbardziej Ci się podobało? (opcjonalnie)"></textarea>' +
+              '<button class="btn btn--accent btn--block" type="submit">' +
+              (b.google_review_url ? 'Zapisz i przejdź do Google' : 'Wyślij opinię') +
+              '</button>' +
+            '</form>';
+        } else {
+          step.innerHTML =
+            '<form class="stack" id="reviewForm" style="margin-top:8px">' +
+              '<p class="small"><b>Przykro nam, że wizyta nie była na 5 ★.</b> Napisz bezpośrednio do właściciela lokalu — potraktujemy to jako priorytet:</p>' +
+              '<textarea name="comment" maxlength="600" rows="3" required placeholder="Co możemy poprawić?"></textarea>' +
+              '<button class="btn btn--primary btn--block" type="submit">Wyślij prywatnie do właściciela</button>' +
+            '</form>';
+        }
+
+        const form = $('#reviewForm');
+        if (!form) return;
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const f = new FormData(form);
+          const comment = String(f.get('comment') || '').trim();
+          if (selected <= 3 && comment.length < 3) {
+            return toast('Napisz kilka słów, co możemy poprawić.', true);
+          }
+          const subBtn = form.querySelector('button[type=submit]');
+          subBtn.disabled = true;
+          try {
+            const out = await rpc('submit_card_review', {
+              p_token: token,
+              p_rating: selected,
+              p_comment: comment
+            });
+            rstore.mark(card.id);
+            if (out && out.redirect_google && out.google_url) {
+              box.innerHTML =
+                '<h3>Dziękujemy za ocenę!</h3>' +
+                '<p class="small">Kliknij poniżej, aby wkleić swoją opinię w wizytówce Google lokalu <b>' + esc(b.name) + '</b>:</p>' +
+                '<a class="btn btn--accent btn--big btn--block" href="' + esc(out.google_url) + '" target="_blank" rel="noopener">Wystaw opinię w Google →</a>';
+              window.open(out.google_url, '_blank', 'noopener');
+            } else {
+              box.innerHTML =
+                '<h3>Dziękujemy za wiadomość!</h3>' +
+                '<p class="small muted">Twoja uwaga trafiła prywatnie do właściciela lokalu <b>' + esc(b.name) + '</b>.</p>';
+            }
+          } catch (ex) {
+            toast(ex.message || 'Nie udało się wysłać opinii.', true);
+            subBtn.disabled = false;
+          }
+        });
+      });
+    });
+  }
+
   async function showCard(res, fresh) {
     const prev = current && current.card.id === res.card.id ? current.card.stamps : null;
     current = res;
@@ -268,6 +370,7 @@
       stampGrid(b, card.stamps, prev) +
       '<div class="lcard__msg">' + esc(p.head) + '<small>' + esc(p.sub) + '</small></div></div>' +
       '<div class="box"><h3 class="center">Pokaż ten kod przy kasie</h3><div class="qr">' + qrSvg(card.code) + '</div><div class="code">' + esc(card.code) + '</div></div>' +
+      reviewBox(b, card) +
       '<div id="refBox"></div>' +
       '<div class="box"><h3>Nagrody</h3>' + rewardsList(b, card, redeemedNow(card)) + '</div>' +
       pushBox(b, card, hasSub) +
@@ -278,6 +381,8 @@
 
     const all = $('#all');
     if (all) all.addEventListener('click', (e) => { e.preventDefault(); try { localStorage.removeItem(LAST); } catch (x) {} history.pushState(null, '', './'); showList(); });
+
+    bindReview(b, card);
 
     const pushBtn = $('#pushBtn');
     if (pushBtn) {
@@ -458,7 +563,7 @@
     clearInterval(poll);
     poll = setInterval(async () => {
       if (document.hidden) return;
-      try { const r = await rpc('get_my_voucher', { p_token: vtoken }); if (r && JSON.stringify(r.voucher) !== JSON.stringify(v)) showVoucher(r, vtoken); } catch (e) { /* spróbujemy za chwilę */ }
+      try { const r = await rpc('get_my_voucher', { p_token: vtoken }); if (r && JSON.stringify(r.voucher) !== JSON.stringify(v)) showVoucher(r, vtoken); } catch (e) {}
     }, 15000);
   }
 
@@ -467,7 +572,7 @@
     try {
       const res = await rpc('get_my_card', { p_token: store.all()[current.business.slug] });
       if (res && (res.card.stamps !== current.card.stamps || res.card.visits.length !== current.card.visits.length)) showCard(res);
-    } catch (e) { /* bez internetu: spróbujemy za chwilę */ }
+    } catch (e) {}
   }
   document.addEventListener('visibilitychange', refresh);
 
