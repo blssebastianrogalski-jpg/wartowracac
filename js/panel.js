@@ -20,6 +20,14 @@
     inne: { stamp_mode: 'visit', stamps_goal: 10, rewards: [{ at: 10, label: 'Nagroda' }] }
   };
 
+  const CLIENT_FILTERS = [
+    ['all', 'Wszyscy'],
+    ['ready', 'Gotowa nagroda'],
+    ['near', 'Blisko nagrody'],
+    ['bday', 'Dziś urodziny'],
+    ['inactive', '30+ dni bez wizyty']
+  ];
+
   const PUSH_AUDIENCES = [
     ['all', 'Wszyscy z powiadomieniami'],
     ['near_reward', 'Blisko nagrody (1–2 pieczątki)'],
@@ -63,7 +71,7 @@
 
   const AUDIENCE_LABEL = Object.fromEntries(PUSH_AUDIENCES);
 
-  const S = { user: null, list: [], biz: null, role: null, info: null, view: 'clients', query: '' };
+  const S = { user: null, list: [], biz: null, role: null, info: null, view: 'clients', query: '', cfilter: 'all', lastClientRows: [] };
 
   // ---------- start i logowanie ----------
 
@@ -245,18 +253,72 @@
 
   // ---------- klienci ----------
 
+  function matchesClientFilter(r, filterKey) {
+    const goal = Number(S.biz?.stamps_goal || 8);
+    const stamps = Number(r.stamps || 0);
+    if (filterKey === 'ready') return stamps >= goal;
+    if (filterKey === 'near') return stamps < goal && (goal - stamps) > 0 && (goal - stamps) <= 2;
+    if (filterKey === 'bday') return Boolean(r.bday_today);
+    if (filterKey === 'inactive') {
+      if (!r.last_visit) return true;
+      const diffDays = (Date.now() - new Date(r.last_visit).getTime()) / 86400000;
+      return diffDays >= 30;
+    }
+    return true;
+  }
+
+  function exportClientsCsv(rows) {
+    if (!Array.isArray(rows) || !rows.length) {
+      return toast('Brak klientów do wyeksportowania.', true);
+    }
+    const qCsv = (val) => '"' + String(val ?? '').replace(/"/g, '""') + '"';
+    const lines = [
+      ['Imię', 'Telefon', 'Kod karty', 'Pieczątki', 'Cel', 'Ukończone karty', 'Ostatnia wizyta', 'Notatka'].map(qCsv).join(';'),
+      ...rows.map((r) => [
+        r.name || '',
+        r.phone || '',
+        r.code || '',
+        Number(r.stamps || 0),
+        Number(S.biz?.stamps_goal || 8),
+        Number(r.cards_completed || 0),
+        r.last_visit ? fmtDate(r.last_visit) : '',
+        r.notes || ''
+      ].map(qCsv).join(';'))
+    ];
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const slug = S.biz?.slug || 'klienci';
+    a.href = url;
+    a.download = 'klienci-' + slug + '-' + S.cfilter + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('Wyeksportowano ' + rows.length + ' rekordów CSV');
+  }
+
   let searchTimer;
   async function showClients() {
     main.innerHTML = header() +
       '<button class="btn btn--accent btn--big btn--block" id="scanBtn">Skanuj kartę lub voucher</button>' +
       '<form class="row" id="codeForm"><input class="grow" name="code" type="text" placeholder="albo wpisz kod karty lub vouchera" autocapitalize="characters" spellcheck="false" style="flex:1"><button class="btn">Szukaj</button></form>' +
-      '<div class="row row--between"><h2>Klienci</h2><button class="btn btn--sm" id="newBtn">+ Nowy klient</button></div>' +
+      '<div class="row row--between"><h2>Klienci</h2><div class="row" style="gap:6px"><button class="btn btn--sm" id="exportCsvBtn">Eksport CSV</button><button class="btn btn--sm" id="newBtn">+ Nowy klient</button></div></div>' +
+      '<div class="row" style="flex-wrap:wrap;gap:6px" id="cf">' +
+      CLIENT_FILTERS.map((f) => '<button type="button" class="btn btn--sm ' + (S.cfilter === f[0] ? 'btn--primary' : '') + '" data-cf="' + f[0] + '">' + f[1] + '</button>').join('') +
+      '</div>' +
       '<input type="search" id="q" placeholder="Szukaj po imieniu lub telefonie" value="' + esc(S.query) + '">' +
       '<div id="list"><div class="spinner"></div></div>';
     bindHeader();
     $('#scanBtn').addEventListener('click', () => go('scan'));
     $('#newBtn').addEventListener('click', () => go('newClient'));
+    $('#exportCsvBtn').addEventListener('click', () => exportClientsCsv(S.lastClientRows));
     $('#codeForm').addEventListener('submit', (e) => { e.preventDefault(); openByCode(e.target.code.value); });
+    $$('[data-cf]').forEach((b) => b.addEventListener('click', () => {
+      S.cfilter = b.dataset.cf;
+      $$('[data-cf]').forEach((x) => x.classList.toggle('btn--primary', x === b));
+      loadList();
+    }));
     $('#q').addEventListener('input', (e) => { S.query = e.target.value; clearTimeout(searchTimer); searchTimer = setTimeout(loadList, 250); });
     loadList();
   }
@@ -265,8 +327,13 @@
     const box = $('#list');
     if (!box) return;
     try {
-      const rows = await rpc('list_cards', { p_business: S.biz.id, p_query: S.query });
-      if (!rows.length) { box.innerHTML = '<div class="box center muted">' + (S.query ? 'Nikogo nie znaleziono.' : 'Nie ma jeszcze klientów. Wydrukuj plakat z kodem QR (Więcej → Plakat) i postaw go przy kasie.') + '</div>'; return; }
+      const rawRows = await rpc('list_cards', { p_business: S.biz.id, p_query: S.query });
+      const rows = Array.isArray(rawRows) ? rawRows.filter((r) => matchesClientFilter(r, S.cfilter)) : [];
+      S.lastClientRows = rows;
+      if (!rows.length) {
+        box.innerHTML = '<div class="box center muted">' + (S.query || S.cfilter !== 'all' ? 'Brak klientów spełniających wybrane kryteria.' : 'Nie ma jeszcze klientów. Wydrukuj plakat z kodem QR (Więcej → Plakat) i postaw go przy kasie.') + '</div>';
+        return;
+      }
       const quick = S.biz.stamp_mode === 'visit' && S.canStamp;
       box.innerHTML = '<div class="list">' + rows.map((r) => '<div class="item"><button class="item item--link" data-id="' + r.id + '"><div class="item__av">' + esc(initials(r.name)) + '</div><div class="grow"><div class="item__name">' + esc(r.name) + (r.bday_today ? ' 🎂' : '') + '</div><div class="item__sub">' +
         r.stamps + '/' + S.biz.stamps_goal + (r.phone ? ' · ' + esc(r.phone) : '') + (r.last_visit ? ' · ' + fmtShort(r.last_visit) : '') + '</div></div></button>' +
