@@ -1,4 +1,4 @@
-// Panel lokalu: logowanie, klienci, pieczątki, nagrody, vouchery, ustawienia karty, zespół.
+// Panel lokalu: logowanie, klienci, pieczątki, nagrody, vouchery, ustawienia karty, opinie, zespół.
 (function () {
   const W = window.WW;
   const { sb, rpc, esc, $, $$, applyTheme, logoHtml, stampGrid, progress, rewardsOf, redeemedNow, qrSvg, fmtShort, fmtBday, fmtMoney, visitText, bdaySelects, toast, stampsWord, initials, cardUrl, CFG, fmtDate, VSTATE, voucherWhat, voucherLeft, voucherEventText, giftHtml, voucherUrl } = W;
@@ -222,6 +222,7 @@
     if (view === 'shop') return showShop(arg);
     if (view === 'suggest') return showSuggest();
     if (view === 'push') return showPush();
+    if (view === 'reviews') return showReviews();
   }
   nav.addEventListener('click', (e) => { const b = e.target.closest('button[data-go]'); if (b) go(b.dataset.go); });
 
@@ -786,7 +787,8 @@
       '<div class="stack"><b class="small">Nagrody <span class="hint">(numer pieczątki i co klient dostaje; ostatnia pieczątka musi mieć nagrodę)</span></b>' + [0, 1, 2, 3].map((i) => rewardRow(rw[i], i)).join('') + '</div>' +
       '<label>Prezent urodzinowy <span class="hint">Puste = bez prezentu. Np. „−20% w dniu urodzin”.</span><input name="bday_reward" type="text" maxlength="60" value="' + esc(b.bday_reward || '') + '"></label></div>' +
       '<div class="box"><h2>Vouchery</h2><label>Ważność nowych voucherów (miesiące) <span class="hint">Przy wydawaniu możesz ustawić inną datę.</span><input name="voucher_months" type="number" min="1" max="60" value="' + (b.voucher_months || 12) + '"></label></div>' +
-      '<div class="box"><h2>Kontakt na karcie</h2><p class="hint">Puste pola się nie pokażą.</p>' +
+      '<div class="box"><h2>Kontakt i opinie na karcie</h2><p class="hint">Puste pola się nie pokażą.</p>' +
+      '<label>Link do opinii w Google <span class="hint">Klienci dający 4–5 ★ zostaną przekierowani tutaj; 1–3 ★ trafi prywatnie do Ciebie.</span><input name="google_review_url" type="url" value="' + esc(b.google_review_url || '') + '" placeholder="https://g.page/r/.../review"></label>' +
       '<label>Rezerwacje (np. link do Booksy)<input name="booking_url" type="url" value="' + esc(b.booking_url || '') + '" placeholder="https://"></label>' +
       '<label>Telefon<input name="phone" type="tel" value="' + esc(b.phone || '') + '"></label>' +
       '<label>Adres<input name="address" type="text" value="' + esc(b.address || '') + '"></label>' +
@@ -834,12 +836,22 @@
     });
     const nl = $('#nologo'); if (nl) nl.addEventListener('click', () => save({ logo_url: '' }, 'Logo usunięte'));
 
-    form.addEventListener('submit', (e) => { e.preventDefault(); save(collect(), 'Zapisano'); });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const gUrl = String(new FormData(form).get('google_review_url') || '').trim();
+      await save(collect(), 'Zapisano', gUrl);
+    });
 
-    async function save(p, msg) {
+    async function save(p, msg, gUrl) {
       $('#err').textContent = '';
       try {
+        if (typeof gUrl === 'string') {
+          const savedUrl = await rpc('set_google_review_url', { p_business: S.biz.id, p_url: gUrl });
+          S.biz.google_review_url = savedUrl;
+          S.info.business.google_review_url = savedUrl;
+        }
         const b2 = await rpc('update_business', { p_business: S.biz.id, p });
+        if (typeof gUrl === 'string') b2.google_review_url = S.biz.google_review_url;
         S.biz = b2; S.info.business = b2;
         toast(msg);
         showSettings();
@@ -855,6 +867,7 @@
       '<div class="stats" id="stats"><div class="spinner"></div></div>' +
       '<div class="list">' +
       '<button class="item" data-go2="poster"><div class="grow"><div class="item__name">Plakat z kodem QR</div><div class="item__sub">Do wydruku przy kasie i link do karty</div></div></button>' +
+      '<button class="item" data-go2="reviews"><div class="grow"><div class="item__name">Opinie klientów</div><div class="item__sub">Oceny wizyt, prywatne uwagi i przekierowania na Google</div></div></button>' +
       '<button class="item" data-go2="referrals"><div class="grow"><div class="item__name">Program poleceń</div><div class="item__sub">Kto kogo polecił i czy już był</div></div></button>' +
       '<button class="item" data-go2="push"><div class="grow"><div class="item__name">Powiadomienia Web Push</div><div class="item__sub">Wyślij wiadomość do klientów z włączonym powiadomieniem</div></div></button>' +
       '<button class="item" data-go2="suggest"><div class="grow"><div class="item__name">Czego Ci brakuje?</div><div class="item__sub">Zaproponuj funkcję. Czytamy każde zgłoszenie</div></div></button>' +
@@ -875,6 +888,56 @@
       const st = $('#stats'); if (!st) return;
       st.innerHTML = [['Klientów z kartą', s.cards], ['Nowych kart (30 dni)', s.new_30], ['Pieczątek (30 dni)', s.stamps_30], ['Powracających (30 dni)', s.returning_30]].map((x) => '<div class="stat"><b>' + x[1] + '</b><span>' + x[0] + '</span></div>').join('');
     } catch (e) { const st = $('#stats'); if (st) st.innerHTML = ''; }
+  }
+
+  // ---------- opinie klientów ----------
+
+  async function showReviews() {
+    main.innerHTML =
+      '<button class="btn btn--sm btn--ghost" id="back">← Więcej</button>' +
+      '<h1>Opinie klientów</h1>' +
+      '<p class="small muted">Oceny 4–5 ★ kierują klienta do wizytówki Google (jeśli link jest uzupełniony w zakładce Karta). Oceny 1–3 ★ trafiają tylko tutaj jako prywatna wiadomość.</p>' +
+      '<div id="reviewsBox"><div class="spinner"></div></div>';
+    $('#back').addEventListener('click', () => go('more'));
+
+    try {
+      const rows = await rpc('list_card_reviews', { p_business: S.biz.id, p_limit: 50 });
+      const box = $('#reviewsBox');
+      if (!box) return;
+      if (!Array.isArray(rows) || !rows.length) {
+        box.innerHTML = '<div class="box center muted">Brak jeszcze opinii od klientów. Gdy klient zdobędzie pieczątkę, zobaczy na karcie prośbę o ocenę wizyty.</div>';
+        return;
+      }
+      const total = rows.length;
+      const avg = (rows.reduce((sum, r) => sum + Number(r.rating || 0), 0) / total).toFixed(1);
+      const priv = rows.filter((r) => Number(r.rating) <= 3).length;
+      const gCount = rows.filter((r) => r.redirected_google).length;
+
+      box.innerHTML =
+        '<div class="stats">' +
+          '<div class="stat"><b>' + avg + ' ★</b><span>Średnia ocen</span></div>' +
+          '<div class="stat"><b>' + total + '</b><span>Wszystkich ocen</span></div>' +
+          '<div class="stat"><b>' + gCount + '</b><span>Przekierowań na Google</span></div>' +
+          '<div class="stat"><b>' + priv + '</b><span>Prywatnych uwag (1–3 ★)</span></div>' +
+        '</div>' +
+        '<div class="list">' +
+        rows.map((r) =>
+          '<button class="item" data-card="' + r.card_id + '">' +
+            '<div class="item__av">' + esc(initials(r.client_name || 'K')) + '</div>' +
+            '<div class="grow">' +
+              '<div class="item__name">' + esc(r.client_name || 'Klient') + ' · ' + '★'.repeat(Number(r.rating || 0)) + '☆'.repeat(Math.max(0, 5 - Number(r.rating || 0))) + '</div>' +
+              '<div class="item__sub">' + fmtShort(r.created_at) + (r.client_phone ? ' · ' + esc(r.client_phone) : '') + (r.redirected_google ? ' · przekierowano do Google' : Number(r.rating) <= 3 ? ' · uwaga prywatna' : '') + '</div>' +
+              (r.comment ? '<div class="small" style="margin-top:4px;white-space:pre-line">' + esc(r.comment) + '</div>' : '') +
+            '</div>' +
+          '</button>'
+        ).join('') +
+        '</div>';
+
+      $$('[data-card]', box).forEach((b) => b.addEventListener('click', () => go('card', b.dataset.card)));
+    } catch (e) {
+      const box = $('#reviewsBox');
+      if (box) box.innerHTML = '<p class="err">' + esc(e.message) + '</p>';
+    }
   }
 
   // ---------- powiadomienia web push ----------
@@ -1102,7 +1165,6 @@
     });
   }
 
-  // Pracownik bez własnego lokalu: zamiast formularza „Twój lokal” krótka informacja
   const _showCreate = showCreate;
   showCreate = function () {
     if (!S.list.length && !S._askedCreate) {
