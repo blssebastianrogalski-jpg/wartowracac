@@ -241,6 +241,17 @@
     });
   }
 
+  function nextRewardBanner(b, card) {
+    const rw = window.WW.rewardsOf(b);
+    const done = redeemedNow(card);
+    const upcoming = rw.filter((r) => r.at > card.stamps && !done.includes(r.label));
+    if (!upcoming.length) return '';
+    const next = upcoming[0];
+    const left = Math.max(0, next.at - card.stamps);
+    return '<div class="box"><b class="small">Następny próg nagrody</b>' +
+      '<p class="small" style="margin:4px 0 0">Brakuje <b>' + esc(stampsWord(left)) + '</b> do: <b>' + esc(next.label) + '</b>.</p></div>';
+  }
+
   function pushBox(b, card, hasSub) {
     if (!CFG || !CFG.VAPID_PUBLIC_KEY || !('PushManager' in window) || !('Notification' in window)) return '';
     const active = Notification.permission === 'granted' && hasSub;
@@ -369,6 +380,7 @@
       '<div class="lcard"><div class="lcard__top">' + logoHtml(b, 'lcard__logo') + '<div class="grow"><div class="lcard__name">' + esc(b.name) + '</div><div class="lcard__who">' + esc(card.name) + (card.cards_completed ? ' · pełnych kart: ' + card.cards_completed : '') + '</div></div></div>' +
       stampGrid(b, card.stamps, prev) +
       '<div class="lcard__msg">' + esc(p.head) + '<small>' + esc(p.sub) + '</small></div></div>' +
+      nextRewardBanner(b, card) +
       '<div class="box"><h3 class="center">Pokaż ten kod przy kasie</h3><div class="qr">' + qrSvg(card.code) + '</div><div class="code">' + esc(card.code) + '</div></div>' +
       reviewBox(b, card) +
       '<div id="refBox"></div>' +
