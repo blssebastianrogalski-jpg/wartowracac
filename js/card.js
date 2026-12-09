@@ -1,4 +1,4 @@
-// Karta klienta: dołączenie do programu lokalu, podgląd pieczątek, push, opinie i voucher podarunkowy (?v=).
+// Karta klienta: dołączenie do programu lokalu, podgląd pieczątek, push, opinie, promocje i voucher podarunkowy (?v=).
 (function () {
   const { rpc, fn, esc, fmtMoney, $, $$, applyTheme, logoHtml, ICON, stampGrid, progress, rewardsList, redeemedNow, qrSvg, fmtShort, visitText, bdaySelects, toast, giftHtml, voucherEventText, fmtDate, cardUrl, stampsWord, shareLink, CFG } = window.WW;
   const main = $('#main');
@@ -206,6 +206,7 @@
     document.title = 'Karta stałego klienta · ' + b.name;
     const rw = window.WW.rewardsOf(b);
     main.innerHTML =
+      (b.promo_enabled ? '<div class="box box--accent"><b>⚡ Akcja w lokalu:</b> ' + esc(b.promo_text || 'Podwójne pieczątki!') + '</div>' : '') +
       '<div class="lcard"><div class="lcard__top">' + logoHtml(b, 'lcard__logo') + '<div><div class="lcard__name">' + esc(b.name) + '</div><div class="lcard__who">Karta stałego klienta</div></div></div>' +
       stampGrid(b, 0) +
       '<div class="lcard__msg">' + esc(rw.map((r) => r.at + '. pieczątka: ' + r.label).join(' · ')) +
@@ -220,7 +221,27 @@
         '<p class="err" id="err" role="alert"></p>' +
         '<button class="btn btn--accent btn--big btn--block" type="submit">Załóż kartę</button></form>'
         : '<div class="box"><p>Ten lokal chwilowo nie przyjmuje nowych kart.</p></div>') +
+      '<details class="box"><summary class="small"><b>Masz już kartę w tym lokalu? Wpisz kod</b></summary><form class="row" id="recoverForm" style="margin-top:8px"><input class="grow" name="rcode" type="text" placeholder="np. 2EKGD8" autocapitalize="characters" spellcheck="false" style="flex:1"><button class="btn btn--sm">Otwórz</button></form></details>' +
       (b.voucher_shop ? '<a class="btn btn--block" href="?kup=' + esc(encodeURIComponent(b.slug)) + '">Kup voucher na prezent</a>' : '') + footer();
+
+    const rec = $('#recoverForm');
+    if (rec) rec.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const code = String(e.target.rcode.value || '').trim();
+      if (!code) return toast('Wpisz kod karty.', true);
+      try {
+        const res = await rpc('get_my_card', { p_token: code });
+        if (res && res.card && res.business && res.business.slug === b.slug) {
+          store.set(b.slug, res.card.token || code);
+          showCard(res);
+        } else {
+          toast('Nie znaleziono karty o tym kodzie w tym lokalu.', true);
+        }
+      } catch (ex) {
+        toast(ex.message || 'Nie udało się otworzyć karty.', true);
+      }
+    });
+
     const form = $('#join');
     if (!form) return;
     form.addEventListener('submit', async (e) => {
@@ -375,6 +396,7 @@
 
     main.innerHTML =
       (others.length ? '<div class="row row--between"><a class="btn btn--sm btn--ghost" href="./?l=" id="all">← Wszystkie karty</a></div>' : '') +
+      (b.promo_enabled ? '<div class="box box--accent"><b>⚡ Akcja w lokalu:</b> ' + esc(b.promo_text || 'Podwójne pieczątki!') + '</div>' : '') +
       (fresh ? '<div class="box box--accent"><b>Karta założona!</b><p class="small muted">Dodaj ją do ekranu głównego telefonu, żeby mieć ją zawsze pod ręką.</p></div>' : '') +
       (bdayNow ? '<div class="box box--accent"><h2>🎂 Wszystkiego najlepszego, ' + esc(card.name) + '!</h2><p>Dziś czeka na Ciebie prezent: <b>' + esc(b.bday_reward) + '</b>. Pokaż kod przy kasie.</p></div>' : '') +
       '<div class="lcard"><div class="lcard__top">' + logoHtml(b, 'lcard__logo') + '<div class="grow"><div class="lcard__name">' + esc(b.name) + '</div><div class="lcard__who">' + esc(card.name) + (card.cards_completed ? ' · pełnych kart: ' + card.cards_completed : '') + '</div></div></div>' +
