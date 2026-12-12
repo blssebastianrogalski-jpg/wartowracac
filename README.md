@@ -8,6 +8,6 @@ Elektroniczne karty lojalnościowe dla firm: salony beauty, fryzjerzy, paznokcie
 - `admin.html` – administracja usługi
 - `supabase/schema.sql` – baza danych (Supabase)
 - `supabase/polecenia.sql` – program poleceń (plan Pro), uruchamiany po `schema.sql`
-- `supabase/okres-probny-7-dni.sql` – jednorazowa zmiana okresu próbnego z 30 na 7 dni w istniejącej bazie
+- `supabase/okres-probny-7-dni.sql`: jednorazowa zmiana okresu próbnego z 30 na 7 dni w istniejącej bazie
 
 Szczegóły uruchomienia: `INSTRUKCJA.md`.
