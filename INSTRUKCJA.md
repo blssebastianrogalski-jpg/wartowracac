@@ -8,6 +8,7 @@ Osobna aplikacja dla wielu lokali. Nie ma nic wspólnego z bazą studia „Twoje
 - `admin.html` – mój panel: wszystkie lokale, pakiet, status, okres próbny.
 - `supabase/schema.sql` – baza danych (wkleja się raz w nowym projekcie Supabase).
 - `supabase/polecenia.sql` – program poleceń (plan Pro). Wklej PO `schema.sql`, a także po każdym ponownym uruchomieniu `schema.sql`, bo ono odbiera uprawnienia do funkcji.
+- `supabase/okres-probny-7-dni.sql` – jednorazowo w istniejącej bazie: okres próbny nowych lokali 7 dni zamiast 30. W nowej bazie niepotrzebny, bo ma to już `schema.sql`.
 - `regulamin.html`, `prywatnosc.html` – regulamin i polityka prywatności (wersja z 4.12.2026, obejmuje polecenia i vouchery w lokalu; sprzedaży online nie opisują, przed jej włączeniem trzeba je uzupełnić). Przed startem warto je dać do sprawdzenia prawnikowi.
 
 ## Uruchomienie (krok po kroku przeprowadzi Claude)
