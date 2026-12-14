@@ -33,11 +33,14 @@ create table if not exists public.businesses (
   website_url   text,
   plan          text not null default 'start' check (plan in ('start', 'pro')),
   status        text not null default 'trial' check (status in ('trial', 'active', 'paused')),
-  trial_until   date not null default ((now() at time zone 'Europe/Warsaw')::date + 30),
+  trial_until   date not null default ((now() at time zone 'Europe/Warsaw')::date + 7),
   created_at    timestamptz not null default now()
 );
 
 -- Ważność nowych voucherów w miesiącach (patrz sekcja Vouchery)
+-- Okres próbny: 7 dni od założenia lokalu (dawniej 30). Zmienia tylko nowe lokale.
+alter table public.businesses alter column trial_until set default ((now() at time zone 'Europe/Warsaw')::date + 7);
+
 alter table public.businesses add column if not exists voucher_months smallint not null default 12;
 do $$ begin
   alter table public.businesses add constraint businesses_voucher_months_chk check (voucher_months between 1 and 60);
