@@ -404,6 +404,7 @@
       '<div class="lcard__msg">' + esc(p.head) + '<small>' + esc(p.sub) + '</small></div></div>' +
       nextRewardBanner(b, card) +
       '<div class="box"><h3 class="center">Pokaż ten kod przy kasie</h3><div class="qr">' + qrSvg(card.code) + '</div><div class="code">' + esc(card.code) + '</div></div>' +
+      '<div id="gwBox"></div>' +
       reviewBox(b, card) +
       '<div id="refBox"></div>' +
       '<div class="box"><h3>Nagrody</h3>' + rewardsList(b, card, redeemedNow(card)) + '</div>' +
@@ -457,8 +458,36 @@
     bindInstall();
     if (prev != null && card.stamps > prev) toast(card.visits[0] && card.visits[0].kind === 'referral' ? 'Pieczątka za polecenie! Dziękujemy 🎉' : 'Nowa pieczątka! 🎉');
     loadRef(res);
+    if (prev == null) loadWallet(res);
     clearInterval(poll);
     poll = setInterval(refresh, 15000);
+  }
+
+  // ---------- Portfel Google (Android) ----------
+
+  async function loadWallet(res) {
+    if (!CFG.GOOGLE_WALLET || /iphone|ipad|ipod/i.test(navigator.userAgent)) return;
+    const { card, business: b } = res;
+    const token = getCardToken(b, card);
+    if (!token) return;
+    let st;
+    try { st = await rpc('gwallet_status', { p_token: token }); } catch (e) { return; }
+    const box = $('#gwBox');
+    if (!st || !st.allowed || !box || !current || current.card.id !== card.id) return;
+    // karta już w portfelu: odśwież ją po cichu (np. pieczątki z polecenia)
+    if (st.saved) fn('google-wallet', { action: 'sync', token }).catch(() => {});
+    box.innerHTML = '<div class="box center"><button class="gwallet" id="gwBtn" type="button" aria-label="Dodaj do Portfela Google">' + ICON.gwallet + '<span>Dodaj do Portfela Google</span></button>' +
+      '<p class="small muted">' + (st.saved ? 'Karta jest już w Twoim Portfelu Google. Możesz dodać ją ponownie, np. na nowym telefonie.' : 'Karta będzie pod ręką w telefonie, a liczba pieczątek zaktualizuje się sama.') + '</p></div>';
+    const btn = $('#gwBtn');
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      try {
+        const out = await fn('google-wallet', { action: 'save', token });
+        location.href = out.url;
+      } catch (e) {
+        toast(e.message || 'Nie udało się przygotować karty do portfela.', true);
+      } finally { btn.disabled = false; }
+    });
   }
 
   // ---------- program poleceń ----------
