@@ -184,3 +184,8 @@ textarea { min-height: 70px; resize: vertical; }
   .poster { position: absolute; inset: 0; border: none; justify-content: center; }
   .gift { position: absolute; left: 0; top: 0; width: min(120mm, 100%); box-shadow: none; }
 }
+
+/* Przycisk „Dodaj do Portfela Google” (czarny, wg wytycznych Google) */
+.gwallet { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 22px; border-radius: 999px; border: 1px solid #747775; background: #1F1F1F; color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer; }
+.gwallet svg { width: 24px; height: 24px; flex: none; }
+.gwallet:disabled { opacity: .6; cursor: default; }

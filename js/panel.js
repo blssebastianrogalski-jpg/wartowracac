@@ -342,7 +342,7 @@
       $$('[data-id]', box).forEach((b) => b.addEventListener('click', () => go('card', b.dataset.id)));
       $$('[data-plus]', box).forEach((b) => b.addEventListener('click', async () => {
         b.disabled = true;
-        try { const c = await rpc('add_stamps', { p_card: b.dataset.plus, p_count: 1, p_amount: null }); toast('+1 pieczątka: ' + c.name + ' (' + c.stamps + '/' + S.biz.stamps_goal + ')'); loadList(); }
+        try { const c = await rpc('add_stamps', { p_card: b.dataset.plus, p_count: 1, p_amount: null }); W.gwalletSync(b.dataset.plus); toast('+1 pieczątka: ' + c.name + ' (' + c.stamps + '/' + S.biz.stamps_goal + ')'); loadList(); }
         catch (e) { toast(e.message, true); b.disabled = false; }
       }));
     } catch (e) { box.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
@@ -425,7 +425,7 @@
     $('#back').addEventListener('click', () => go('clients'));
     const act = async (fn, args, msg) => {
       $$('button', main).forEach((x) => (x.disabled = true));
-      try { await rpc(fn, args); toast(msg); showCard(id, c.stamps); }
+      try { await rpc(fn, args); W.gwalletSync(id); toast(msg); showCard(id, c.stamps); }
       catch (e) { toast(e.message, true); $$('button', main).forEach((x) => (x.disabled = false)); }
     };
     $$('[data-add]').forEach((x) => x.addEventListener('click', () => act('add_stamps', { p_card: id, p_count: +x.dataset.add, p_amount: null }, 'Dodano ' + stampsWord(+x.dataset.add))));
@@ -455,6 +455,7 @@
           p_month: +f.get('month') || null,
           p_notes: String(f.get('notes') || '').trim()
         });
+        W.gwalletSync(id);
         toast('Dane klienta zapisane');
         showCard(id, c.stamps);
       } catch (ex) {
@@ -942,6 +943,7 @@
           b2.promo_text = S.biz.promo_text;
         }
         S.biz = b2; S.info.business = b2;
+        if (CFG.GOOGLE_WALLET) W.fn('google-wallet', { action: 'class', business_id: b2.id }).catch(() => {});
         toast(msg);
         showSettings();
       } catch (ex) { $('#err').textContent = ex.message; toast(ex.message, true); }

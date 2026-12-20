@@ -71,6 +71,7 @@
     insta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>',
     fb: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h-2a4 4 0 0 0-4 4v3H7v4h2v7h4v-7h3l1-4h-4V7a1 1 0 0 1 1-1h2z"/></svg>',
     web: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+    gwallet: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3" fill="#4285F4"/><rect x="2" y="8" width="20" height="11" rx="3" fill="#34A853"/><rect x="2" y="11" width="20" height="8" rx="3" fill="#FBBC04"/><rect x="2" y="14" width="20" height="5" rx="2.5" fill="#EA4335"/></svg>',
     pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>'
   };
 
@@ -208,5 +209,10 @@
     ['inne', 'Coś innego', 'Opisz poniżej'],
   ];
 
-  window.WW = { SUGGEST_TOPICS, CFG, sb, esc, $, $$, plural, stampsWord, rpc, fn, onColor, applyTheme, initials, logoHtml, ICON, rewardsOf, stampGrid, progress, rewardsList, redeemedNow, fmtMoney, fmtShort, fmtBday, visitText, qrSvg, cardUrl, shareLink, toast, bdaySelects, fmtDate, VSTATE, voucherWhat, voucherLeft, voucherEventText, giftHtml, voucherUrl };
+  // Odświeżenie karty klienta w Portfelu Google po zmianie pieczątek (bez czekania na wynik)
+  function gwalletSync(cardId) {
+    if (CFG.GOOGLE_WALLET && cardId) fn('google-wallet', { action: 'sync', card_id: cardId }).catch(() => {});
+  }
+
+  window.WW = { gwalletSync, SUGGEST_TOPICS, CFG, sb, esc, $, $$, plural, stampsWord, rpc, fn, onColor, applyTheme, initials, logoHtml, ICON, rewardsOf, stampGrid, progress, rewardsList, redeemedNow, fmtMoney, fmtShort, fmtBday, visitText, qrSvg, cardUrl, shareLink, toast, bdaySelects, fmtDate, VSTATE, voucherWhat, voucherLeft, voucherEventText, giftHtml, voucherUrl };
 })();
